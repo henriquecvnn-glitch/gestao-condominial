@@ -1,6 +1,7 @@
 from legado import *
 from recebimento import registrar, listar, janela, digest
 import sqlite3
+import zipfile
 from collections import Counter
 
 def db(out):
@@ -12,6 +13,25 @@ def notificar(out,tipo,mensagem):
 
 def notificacoes(out,limit=10):
     c=db(out); rows=c.execute('SELECT id,tipo,mensagem,data,lida FROM notificacoes ORDER BY id DESC LIMIT ?',(limit,)).fetchall(); c.close(); return rows
+
+def criar_backup(out, folder=None):
+    out=Path(out); out.mkdir(parents=True,exist_ok=True); backup_dir=out/'Backups'; backup_dir.mkdir(exist_ok=True)
+    path=backup_dir/f'Backup_{datetime.datetime.now():%Y%m%d_%H%M%S}.zip'
+    with zipfile.ZipFile(path,'w',zipfile.ZIP_DEFLATED) as archive:
+        for source in (out/'Historico.sqlite',):
+            if source.is_file(): archive.write(source, f'Historico/{source.name}')
+        for source in (out/'Boletos',):
+            if source.is_dir():
+                for item in source.rglob('*'):
+                    if item.is_file(): archive.write(item, f'Boletos/{item.relative_to(source)}')
+        if folder:
+            folder=Path(folder)
+            if folder.is_dir():
+                for item in folder.rglob('*.pdf'):
+                    if item.is_file(): archive.write(item, f'Recebidos/{item.relative_to(folder)}')
+    backups=sorted(backup_dir.glob('Backup_*.zip'),key=lambda p:p.stat().st_mtime,reverse=True)
+    for old in backups[10:]: old.unlink(missing_ok=True)
+    return path
 
 def controle(path,year):
     w=openpyxl.load_workbook(path,data_only=True); rows=list(w['Taxa condominial'].values); w.close(); h=[norm(x).strip() for x in rows[3]]; result={}; counts=Counter()
@@ -48,6 +68,7 @@ def importar(folder,control,out,year):
         if any(f.glob('*.pdf')): path,n=importar_lote(f,control,out,year);total+=n
     if path is None: raise ValueError('Nenhum PDF na pasta de recebimento.')
     notificar(out,'importacao',f'{total} novo(s) boleto(s) importado(s).')
+    criar_backup(out, folder)
     return path,total
 
 def painel(control,out,year):
@@ -75,7 +96,7 @@ def decidir(out,u,k,status,nota):
     c=db(out); d=datetime.datetime.now().isoformat(timespec='seconds')
     with c:
         c.execute('INSERT OR REPLACE INTO decisoes VALUES(?,?,?,?,?)',(u,k,status,nota,d)); c.execute('INSERT INTO auditoria VALUES(?,?,?,?,?)',(u,k,status,nota,d)); c.execute('INSERT INTO notificacoes(tipo,mensagem,data) VALUES(?,?,?)',('decisao',f'Decisão registrada: {u} / {k} — {status}.',d))
-    c.close()
+    c.close(); criar_backup(out)
 
 def exportar(control,out,year):
     rows,bills=painel(control,out,year); w=openpyxl.Workbook(); s=w.active;s.title='Controle mensal';s.append(['Unidade','Competência','Valor controle','Situação','Qtd acordos','Responsável','Pago na origem','Alertas','Justificativa','Data decisão']);

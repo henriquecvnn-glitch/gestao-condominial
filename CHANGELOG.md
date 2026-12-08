@@ -1,5 +1,12 @@
 # Changelog
 
+## Próxima versão — backup e segurança operacional
+
+- Backup ZIP do histórico, PDFs processados e PDFs recebidos.
+- Backup manual pelo painel.
+- Backup automático após importações e decisões registradas.
+- Retenção dos 10 backups mais recentes.
+
 ## Próxima versão — conferência e alertas
 
 - Alerta automático para boleto vencido sem decisão de pagamento.

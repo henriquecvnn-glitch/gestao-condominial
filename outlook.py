@@ -31,6 +31,19 @@ def _db(out):
 
 
 def ler_caixa(folder, out, termo='CondoConta', limite=100):
+    """Executa a leitura no contexto COM da thread HTTP."""
+    try:
+        import pythoncom
+    except ImportError as exc:
+        raise RuntimeError('Instale pywin32 para usar a integração com o Outlook.') from exc
+    pythoncom.CoInitialize()
+    try:
+        return _ler_caixa(folder, out, termo, limite)
+    finally:
+        pythoncom.CoUninitialize()
+
+
+def _ler_caixa(folder, out, termo='CondoConta', limite=100):
     """Baixa anexos PDF via perfil local do Outlook, sem alterar os e-mails."""
     try:
         import win32com.client

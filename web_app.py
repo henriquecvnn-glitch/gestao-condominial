@@ -15,8 +15,33 @@ from outlook import ler_caixa
 
 BASE = Path(__file__).resolve().parent
 VERSION = "3.5.0-beta.1"
-DEFAULT_RECEBIDOS = BASE / "Recebidos"
-DEFAULT_RESULTADOS = BASE / "Resultados"
+CONFIG_PATH = BASE / "config.json"
+CONFIG_PADRAO = {
+    "control": "",
+    "recebidos": str(BASE / "Recebidos"),
+    "resultados": str(BASE / "Resultados"),
+    "ano": "2026",
+    "pasta_outlook": "Caixa de entrada > OBRAS/ EMPRESAS > 18 - LIVUS ORIENTE > - CONDOMINIO > - BOLETOS",
+    "termo_outlook": "CondoConta",
+}
+
+def carregar_config():
+    config = CONFIG_PADRAO.copy()
+    try:
+        with CONFIG_PATH.open(encoding="utf-8") as f:
+            config.update(json.load(f))
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        pass
+    return config
+
+def salvar_config(config):
+    with CONFIG_PATH.open("w", encoding="utf-8") as f:
+        json.dump(config, f, ensure_ascii=False, indent=2)
+
+CONFIG = carregar_config()
+DEFAULT_CONTROL = CONFIG["control"]
+DEFAULT_RECEBIDOS = Path(CONFIG["recebidos"])
+DEFAULT_RESULTADOS = Path(CONFIG["resultados"])
 DEFAULT_RECEBIDOS.mkdir(exist_ok=True)
 
 
@@ -41,9 +66,9 @@ def form_value(data, key, default=""):
 
 def page(query=None, message=""):
     query = query or {}
-    control = form_value(query, "control")
+    control = form_value(query, "control", DEFAULT_CONTROL)
     out = form_value(query, "out", str(DEFAULT_RESULTADOS))
-    year = form_value(query, "year", "2026")
+    year = form_value(query, "year", CONFIG["ano"])
     search = form_value(query, "q")
     rows = []
     bills = []
@@ -68,14 +93,14 @@ def page(query=None, message=""):
         notifications = notificacoes(out, 5)
         if notifications:
             alerts_html = '<div class="card" id="notificacoes"><h3>🔔 Notificações recentes</h3>' + ''.join(f'<p><span class="tag">{esc(r[1])}</span> {esc(r[2])} <span class="small">{esc(r[3])}</span></p>' for r in notifications) + '</div>'
-    outlook_form = f'''<div class="card"><form method="post" action="/outlook"><div class="grid"><div style="grid-column:span 2"><label>Pasta do Outlook</label><input name="pasta_outlook" value="Caixa de entrada &gt; OBRAS/ EMPRESAS &gt; 18 - LIVUS ORIENTE &gt; - CONDOMINIO &gt; - BOLETOS"></div><div><label>Termo no remetente/assunto</label><input name="termo" value="CondoConta"></div><input type="hidden" name="folder" value="{esc(DEFAULT_RECEBIDOS)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="year" value="{esc(year)}"></div><div class="actions"><button>🔎 Ler Outlook e baixar PDFs</button><span class="small">Somente leitura; os anexos vão para Recebidos/Outlook.</span></div></form></div>'''
+    outlook_form = f'''<div class="card"><form method="post" action="/outlook"><div class="grid"><div style="grid-column:span 2"><label>Pasta do Outlook</label><input name="pasta_outlook" value="{esc(CONFIG["pasta_outlook"])}"></div><div><label>Termo no remetente/assunto</label><input name="termo" value="{esc(CONFIG["termo_outlook"])}"></div><input type="hidden" name="folder" value="{esc(DEFAULT_RECEBIDOS)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="year" value="{esc(year)}"></div><div class="actions"><button>🔎 Ler Outlook e baixar PDFs</button><span class="small">Somente leitura; os anexos vão para Recebidos/Outlook.</span></div></form></div>'''
     table_rows = ''.join(
         f'<tr class="{"alert" if r[7] else ""}"><td><b>{esc(r[0])}</b></td><td>{esc(r[1])}</td>'
         f'<td>{"R$ %.2f" % r[2] if r[2] is not None else "—"}</td><td><span class="tag">{esc(r[3])}</span></td>'
         f'<td>{r[4]}</td><td>{esc(r[5])}</td><td>{esc(r[6])}</td><td>{esc(r[7]) or "—"}</td>'
         f'<td><form method="post" action="/decidir"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"><input type="hidden" name="unidade" value="{esc(r[0])}"><input type="hidden" name="competencia" value="{esc(r[1])}"><select name="status"><option>Pago confirmado</option><option>Não devido</option><option>Em aberto confirmado</option><option>Revisar</option><option>Boleto recebido</option></select><input name="nota" placeholder="evidência / justificativa" required><button>Salvar</button></form></td></tr>'
         for r in rows)
-    content = f'''<div class="card"><form method="get"><div class="grid"><div style="grid-column:span 2"><label>Planilha de controle (.xlsx)</label><input name="control" value="{esc(control)}" placeholder="C:\\...\\controle.xlsx" required></div><div><label>Pasta de resultados</label><input name="out" value="{esc(out)}"></div><div><label>Ano</label><input name="year" type="number" value="{esc(year)}"></div></div><div class="actions"><button>Atualizar painel</button><a class="button secondary" href="/recebimentos?out={esc(out)}">Central de recebimento</a><a class="button secondary" href="/exportar?control={esc(control)}&out={esc(out)}&year={esc(year)}">Exportar Excel</a></div></form><hr><form method="post" action="/importar"><div class="grid"><div style="grid-column:span 2"><label>Planilha para esta importação (.xlsx)</label><input name="control" value="{esc(control)}" placeholder="C:\\...\\controle.xlsx" required></div><div style="grid-column:span 2"><label>Importar PDFs da pasta</label><input name="folder" value="{esc(DEFAULT_RECEBIDOS)}" required></div><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"></div><div class="actions"><button>Importar e conciliar PDFs</button><span class="small">Os PDFs são preservados; o resultado vai para a pasta de histórico.</span></div></form></div>
+    content = f'''<div class="card"><form method="get"><div class="grid"><div style="grid-column:span 2"><label>Planilha de controle (.xlsx)</label><input name="control" value="{esc(control)}" placeholder="C:\\...\\controle.xlsx" required></div><div><label>Pasta de resultados</label><input name="out" value="{esc(out)}"></div><div><label>Ano</label><input name="year" type="number" value="{esc(year)}"></div></div><div class="actions"><button>Atualizar painel</button><button formaction="/configurar" formmethod="post">Salvar caminhos fixos</button><a class="button secondary" href="/recebimentos?out={esc(out)}">Central de recebimento</a><a class="button secondary" href="/exportar?control={esc(control)}&out={esc(out)}&year={esc(year)}">Exportar Excel</a></div></form><hr><form method="post" action="/importar"><div class="grid"><div style="grid-column:span 2"><label>Planilha para esta importação (.xlsx)</label><input name="control" value="{esc(control)}" placeholder="C:\\...\\controle.xlsx" required></div><div style="grid-column:span 2"><label>Importar PDFs da pasta</label><input name="folder" value="{esc(DEFAULT_RECEBIDOS)}" required></div><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"></div><div class="actions"><button>Importar e conciliar PDFs</button><span class="small">Os PDFs são preservados; o resultado vai para a pasta de histórico.</span></div></form></div>
 <div class="grid"><div class="metric"><span>Competências</span><b>{total}</b></div><div class="metric"><span>Pagamentos confirmados</span><b>{paid}</b></div><div class="metric"><span>Com alertas</span><b>{alerts}</b></div><div class="metric"><span>Sem boleto a verificar</span><b>{no_bill}</b></div></div>
 <div class="card"><form method="get"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"><label>Filtrar unidade, competência, situação ou alerta</label><div class="actions"><input name="q" value="{esc(search)}" placeholder="Ex.: A12 ou 2026-01"><button>Filtrar</button></div></form></div>
 <div class="card"><div class="table-wrap"><table><thead><tr><th>Unidade</th><th>Competência</th><th>Valor controle</th><th>Situação</th><th>Acordos</th><th>Responsável</th><th>Pago origem</th><th>Alertas</th><th>Registrar decisão</th></tr></thead><tbody>{table_rows or '<tr><td colspan="9" class="small">Informe a planilha e clique em Atualizar painel.</td></tr>'}</tbody></table></div></div>'''
@@ -105,6 +130,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
+        if self.path == "/configurar":
+            data = self.body()
+            try:
+                config = carregar_config()
+                config.update({
+                    "control": form_value(data, "control"),
+                    "resultados": form_value(data, "out", str(DEFAULT_RESULTADOS)),
+                    "ano": form_value(data, "year", "2026"),
+                })
+                salvar_config(config)
+                self.send_html(page(data, '<div class="message">Caminhos salvos. Eles serão usados automaticamente nas próximas aberturas.</div>'))
+            except Exception as exc: self.send_html(page(data, f'<div class="message error">{esc(exc)}</div>'), 400)
+            return
         if self.path == "/outlook":
             data = self.body()
             try:

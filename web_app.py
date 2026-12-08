@@ -111,7 +111,7 @@ def page(query=None, message=""):
         f'<tr class="{"alert" if r[7] else ""}"><td><b>{esc(r[0])}</b></td><td>{esc(r[1])}</td>'
         f'<td>{"R$ %.2f" % r[2] if r[2] is not None else "—"}</td><td><span class="tag">{esc(r[3])}</span></td>'
         f'<td>{r[4]}</td><td>{esc(r[5])}</td><td>{esc(r[6])}</td><td>{esc(r[7]) or "—"}</td>'
-        f'<td><form method="post" action="/decidir"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"><input type="hidden" name="unidade" value="{esc(r[0])}"><input type="hidden" name="competencia" value="{esc(r[1])}"><select name="status"><option>Pago confirmado</option><option>Não devido</option><option>Em aberto confirmado</option><option>Revisar</option><option>Boleto recebido</option></select><input name="nota" placeholder="evidência / justificativa" required><button>Salvar</button></form></td></tr>'
+        f'<td><form method="post" action="/decidir"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"><input type="hidden" name="unidade" value="{esc(r[0])}"><input type="hidden" name="competencia" value="{esc(r[1])}"><select name="status"><option>Pago confirmado</option><option>Não devido</option><option>Em aberto confirmado</option><option>Revisar</option><option>Boleto recebido</option></select><input name="nota" placeholder="evidência / justificativa" required><button type="submit" formmethod="post" formaction="/decidir">Salvar</button></form></td></tr>'
         for r in rows)
     filter_options = lambda values, selected: ''.join(f'<option value="{esc(v)}" {"selected" if v == selected else ""}>{esc(v)}</option>' for v in values)
     content = f'''<div class="card"><form method="get"><div class="grid"><div style="grid-column:span 2"><label>Planilha de controle (.xlsx)</label><input name="control" value="{esc(control)}" placeholder="C:\\...\\controle.xlsx" required></div><div><label>Pasta de resultados</label><input name="out" value="{esc(out)}"></div><div><label>Ano</label><input name="year" type="number" value="{esc(year)}"></div></div><div class="actions"><button>Atualizar painel</button><button formaction="/configurar" formmethod="post">Salvar caminhos fixos</button><a class="button secondary" href="/backup?out={esc(out)}">Criar backup agora</a><a class="button secondary" href="/recebimentos?out={esc(out)}">Central de recebimento</a><a class="button secondary" href="/exportar?control={esc(control)}&out={esc(out)}&year={esc(year)}">Exportar relatório completo</a></div></form><hr><form method="post" action="/importar"><div class="grid"><div style="grid-column:span 2"><label>Planilha para esta importação (.xlsx)</label><input name="control" value="{esc(control)}" placeholder="C:\\...\\controle.xlsx" required></div><div style="grid-column:span 2"><label>Importar PDFs da pasta</label><input name="folder" value="{esc(DEFAULT_RECEBIDOS)}" required></div><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"></div><div class="actions"><button>Importar e conciliar PDFs</button><span class="small">Os PDFs são preservados; o resultado vai para a pasta de histórico.</span></div></form></div>
@@ -138,6 +138,12 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 path = criar_backup(form_value(query, "out", str(DEFAULT_RESULTADOS)), DEFAULT_RECEBIDOS)
                 self.send_html(page(query, f'<div class="message">Backup criado com sucesso: <b>{esc(path)}</b></div>'))
+            except Exception as exc: self.send_html(page(query, f'<div class="message error">{esc(exc)}</div>'), 400)
+            return
+        if parsed.path == "/decidir":
+            try:
+                decidir(form_value(query, "out"), form_value(query, "unidade"), form_value(query, "competencia"), form_value(query, "status"), form_value(query, "nota"))
+                self.send_html(page(query, '<div class="message">Decisão registrada com sucesso.</div>'))
             except Exception as exc: self.send_html(page(query, f'<div class="message error">{esc(exc)}</div>'), 400)
             return
         if parsed.path == "/exportar":

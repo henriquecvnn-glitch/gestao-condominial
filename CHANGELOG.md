@@ -1,5 +1,11 @@
 # Changelog
 
+## Correção — registro de decisões
+
+- Botão de confirmação força envio `POST` para `/decidir`.
+- Compatibilidade com páginas antigas que enviavam a decisão como `GET`.
+- Decisões continuam registradas na auditoria e incluídas no backup automático.
+
 ## Próxima versão — relatórios gerenciais
 
 - Exportação Excel com resumo executivo e resumo mensal.

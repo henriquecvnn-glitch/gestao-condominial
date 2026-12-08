@@ -37,7 +37,7 @@ def importar(folder,control,out,year):
     folder=Path(folder); folder.mkdir(parents=True,exist_ok=True)
     for sub in ('WhatsApp','Manual'): (folder/sub).mkdir(exist_ok=True)
     total=0; path=None
-    for f,origem in [(folder,'Origem anterior não confirmada'),(folder/'Manual','Manual'),(folder/'WhatsApp','WhatsApp')]:
+    for f,origem in [(folder,'Origem anterior não confirmada'),(folder/'Manual','Manual'),(folder/'WhatsApp','WhatsApp'),(folder/'Outlook','Outlook')]:
         for p in f.glob('*.pdf'):
             # Only downloader-confirmed WhatsApp origin is asserted.
             if origem=='WhatsApp':

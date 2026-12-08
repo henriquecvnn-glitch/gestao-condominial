@@ -62,6 +62,10 @@ def painel(control,out,year):
         if norm(pago).strip()=='pago': flags.append('PAGO na origem: confirmar mês')
         if len(b)>1: flags.append('Acordos sobrepostos')
         if b and any('Diferença' in x[4] for x in b): flags.append('Diferença no acordo')
+        if b and any(x[3] and datetime.datetime.strptime(x[3], '%d/%m/%Y').date() < datetime.date.today() for x in b) and (not dec or dec[0] not in ('Pago confirmado', 'Não devido')):
+            flags.append('Boleto vencido')
+        if not b and v is not None and (k < f'{datetime.date.today().year}-{datetime.date.today().month:02}'):
+            flags.append('Competência sem boleto recebido')
         status=dec[0] if dec else ('Revisar' if flags else 'Boleto recebido' if b else 'A confirmar / sem boleto')
         result.append((u,k,v,status,len(b),resp,pago,'; '.join(flags),dec[1] if dec else '',dec[2] if dec else ''))
     return result,bills

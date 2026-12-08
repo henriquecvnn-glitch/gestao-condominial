@@ -1,5 +1,12 @@
 # Changelog
 
+## Próxima versão — conferência e alertas
+
+- Alerta automático para boleto vencido sem decisão de pagamento.
+- Alerta para competência sem boleto recebido nos meses já vencidos.
+- Contador específico de itens para revisão.
+- Filtros separados por unidade, competência/mês e situação, além da busca livre.
+
 ## Próxima versão — automação dos boletos
 
 - Leitura automática do formato real dos boletos CondoConta.

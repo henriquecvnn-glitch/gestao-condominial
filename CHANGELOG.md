@@ -119,3 +119,9 @@ Plano após aprovação do diagnóstico:
 O WhatsApp deixa de ser o canal prioritário. A versão 3.5 deverá usar o Outlook Desktop local em modo somente leitura, preservando a integração WhatsApp como fallback até a validação do novo fluxo.
 
 Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil local, valida anexos pela assinatura `%PDF-`, evita duplicidades por SHA-256 e registra cada mensagem/anexo em `outlook_processados`.
+
+### Ajuste de layout — área de acompanhamento
+
+- Parte superior preservada conforme solicitado.
+- Centralização e espaçamento aplicados somente à área de filtros, pendências e pagamentos quitados.
+- Título `PENDÊNCIAS E ACOMPANHAMENTO` exibido em maiúsculas.

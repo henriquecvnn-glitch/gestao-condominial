@@ -99,8 +99,33 @@ def decidir(out,u,k,status,nota):
     c.close(); criar_backup(out)
 
 def exportar(control,out,year):
-    rows,bills=painel(control,out,year); w=openpyxl.Workbook(); s=w.active;s.title='Controle mensal';s.append(['Unidade','Competência','Valor controle','Situação','Qtd acordos','Responsável','Pago na origem','Alertas','Justificativa','Data decisão']);
+    rows,bills=painel(control,out,year); w=openpyxl.Workbook()
+    s=w.active; s.title='Resumo executivo'
+    s.append(['Relatório de gestão condominial','Valor'])
+    s.append(['Gerado em',datetime.datetime.now().strftime('%d/%m/%Y %H:%M:%S')])
+    s.append(['Ano analisado',year])
+    s.append(['Total de competências',len(rows)])
+    s.append(['Pagamentos confirmados',sum(r[3]=='Pago confirmado' for r in rows)])
+    s.append(['Itens para revisão',sum(r[3]=='Revisar' or bool(r[7]) for r in rows)])
+    s.append(['Sem boleto a verificar',sum(r[4]==0 and r[3] not in ('Pago confirmado','Não devido') for r in rows)])
+    s.append(['Total de acordos importados',len(bills)])
+
+    s=w.create_sheet('Resumo mensal'); s.append(['Competência','Competências','Pagamentos confirmados','Itens para revisão','Sem boleto','Valor controle'])
+    monthly={}
+    for r in rows:
+        item=monthly.setdefault(r[1],[0,0,0,0,0.0]); item[0]+=1; item[1]+=r[3]=='Pago confirmado'; item[2]+=r[3]=='Revisar' or bool(r[7]); item[3]+=r[4]==0 and r[3] not in ('Pago confirmado','Não devido'); item[4]+=r[2] or 0
+    for key in sorted(monthly): s.append([key,*monthly[key]])
+
+    s=w.create_sheet('Controle mensal'); s.append(['Unidade','Competência','Valor controle','Situação','Qtd acordos','Responsável','Pago na origem','Alertas','Justificativa','Data decisão'])
     for r in rows:s.append(r)
+    s=w.create_sheet('Pendências'); s.append(['Unidade','Competência','Valor controle','Situação','Qtd acordos','Responsável','Pago na origem','Alertas','Justificativa','Data decisão'])
+    for r in rows:
+        if r[3] not in ('Pago confirmado','Não devido') or r[7]: s.append(r)
+    s=w.create_sheet('Alertas'); s.append(['Unidade','Competência','Situação','Alertas','Valor controle','Qtd acordos','Arquivo(s) relacionado(s)'])
+    bill_files={u:[] for u,_,_,_,_,_,_ in bills}
+    for _,u,_,_,_,arquivo,_ in bills: bill_files.setdefault(u,[]).append(Path(arquivo).name)
+    for r in rows:
+        if r[7]: s.append([r[0],r[1],r[3],r[7],r[2],r[4],'; '.join(bill_files.get(r[0],[]))])
     s=w.create_sheet('Histórico boletos');s.append(['ID','Unidade','Competências','Vencimento','Valor total acordo','Arquivo','Alertas']);
     for r in bills:s.append(r)
     s=w.create_sheet('Auditoria');s.append(['Unidade','Competência','Situação','Justificativa','Data']);c=db(out)
@@ -142,7 +167,7 @@ def gui():
         if nota is None:return
         if messagebox.askyesno('Confirmar',f'Registrar {s} para {u} / {k}?'):
             decidir(vs[2].get(),u,k,s,nota);refresh()
-    for label,fn in [('Importar boletos',run),('Atualizar painel',refresh),('Exportar Excel',lambda:messagebox.showinfo('Exportado',str(exportar(*args()))))]:ttk.Button(bar,text=label,command=lambda fn=fn:safe(fn)).pack(side='left',padx=4)
+    for label,fn in [('Importar boletos',run),('Atualizar painel',refresh),('Exportar relatório completo',lambda:messagebox.showinfo('Exportado',str(exportar(*args()))))]:ttk.Button(bar,text=label,command=lambda fn=fn:safe(fn)).pack(side='left',padx=4)
     def whatsapp():
         import subprocess, sys
         if not vs[0].get(): raise ValueError('Selecione a pasta dos boletos.')

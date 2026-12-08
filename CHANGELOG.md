@@ -1,5 +1,12 @@
 # Changelog
 
+## Próxima versão — relatórios gerenciais
+
+- Exportação Excel com resumo executivo e resumo mensal.
+- Abas específicas para pendências e alertas.
+- Manutenção do controle mensal, histórico de boletos e auditoria.
+- Botão renomeado para **Exportar relatório completo**.
+
 ## Próxima versão — backup e segurança operacional
 
 - Backup ZIP do histórico, PDFs processados e PDFs recebidos.

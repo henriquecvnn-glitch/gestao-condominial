@@ -59,18 +59,24 @@ def _find_path(parent, parts):
 
 def _outlook_folder(namespace, folder_path):
     current = namespace.GetDefaultFolder(6)  # Caixa de Entrada
+    sections = [p.strip() for p in re.split(r'\s*>\s*', folder_path or '') if p.strip()]
+    if sections and sections[0].casefold() in ('caixa de entrada', 'inbox'):
+        sections = sections[1:]
+    # Primeiro preserva barras: "OBRAS/ EMPRESAS" pode ser o nome literal.
+    found = _find_path(current, sections)
+    if found is not None:
+        return found
+    # Fallback para ambientes em que a barra representa níveis de subpastas.
     parts = []
-    for section in re.split(r'\s*>\s*', folder_path or ''):
+    for section in sections:
         parts.extend(p.strip() for p in re.split(r'[/\\]', section) if p.strip())
-    if parts and parts[0].casefold() in ('caixa de entrada', 'inbox'):
-        parts = parts[1:]
     found = _find_path(current, parts)
     if found is None:
         raise RuntimeError(f'Pasta do Outlook não encontrada: {folder_path}')
     return found
 
 
-def ler_caixa(folder, out, termo='CondoConta', limite=100, pasta_outlook='Caixa de entrada > Obras/Empresas > 18 - LIVUS ORIENTE > - CONDOMINIO > - BOLETOS'):
+def ler_caixa(folder, out, termo='CondoConta', limite=100, pasta_outlook='Caixa de entrada > OBRAS/ EMPRESAS > 18 - LIVUS ORIENTE > - CONDOMINIO > - BOLETOS'):
     """Executa a leitura no contexto COM da thread HTTP."""
     try:
         import pythoncom
@@ -83,7 +89,7 @@ def ler_caixa(folder, out, termo='CondoConta', limite=100, pasta_outlook='Caixa 
         pythoncom.CoUninitialize()
 
 
-def _ler_caixa(folder, out, termo='CondoConta', limite=100, pasta_outlook='Caixa de entrada > Obras/Empresas > 18 - LIVUS ORIENTE > - CONDOMINIO > - BOLETOS'):
+def _ler_caixa(folder, out, termo='CondoConta', limite=100, pasta_outlook='Caixa de entrada > OBRAS/ EMPRESAS > 18 - LIVUS ORIENTE > - CONDOMINIO > - BOLETOS'):
     """Baixa anexos PDF via perfil local do Outlook, sem alterar os e-mails."""
     try:
         import win32com.client

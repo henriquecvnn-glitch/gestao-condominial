@@ -85,13 +85,13 @@ def page(query=None, message=""):
             error = str(exc)
     units = sorted({r[0] for r in rows})
     competencies = sorted({r[1] for r in rows})
-    statuses = sorted({r[3] for r in rows})
+    statuses = sorted({r[3] for r in rows} | {"Quitado"})
     if unit_filter:
         rows = [r for r in rows if r[0] == unit_filter]
     if month_filter:
         rows = [r for r in rows if r[1] == month_filter]
     if status_filter:
-        rows = [r for r in rows if r[3] == status_filter]
+        rows = [r for r in rows if (r[7] == "Quitado" if status_filter == "Quitado" else r[3] == status_filter)]
     if search:
         needle = search.lower()
         rows = [r for r in rows if needle in " ".join(map(str, r)).lower()]

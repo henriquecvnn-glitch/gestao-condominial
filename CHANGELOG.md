@@ -1,5 +1,10 @@
 # Changelog
 
+## Filtro de situação — quitado
+
+- Opção **Quitado** adicionada ao filtro de situação.
+- A filtragem de quitados usa o alerta confirmado, sem misturar com “Pago confirmado”.
+
 ## Organização do painel — pagamentos quitados
 
 - Pagamentos confirmados foram separados da listagem de pendências.

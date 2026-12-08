@@ -15,8 +15,11 @@ Use a mesma pasta de resultados anterior, após backup. Integração real não t
 
 MODO WEB LOCAL
 Para abrir a nova interface web, execute IniciarWeb.bat. O navegador abrirá em
-http://127.0.0.1:8765. Informe a planilha original, a pasta de resultados e o ano.
+http://127.0.0.1:8765. O terminal também exibirá o endereço de rede, no formato
+http://IP-DESTE-COMPUTADOR:8765, para acesso por pessoas na mesma rede Wi-Fi/LAN.
+Informe a planilha original, a pasta de resultados e o ano.
 O painel permite atualizar e filtrar competências, importar/consolidar PDFs,
 registrar decisões com evidência, consultar a central de recebimentos e exportar
 o Excel. O servidor fica apenas no computador local; encerre a janela do
-terminal para desligá-lo. O modo Tkinter continua disponível em Iniciar.bat.
+terminal para desligá-lo. Se o Firewall do Windows solicitar, permita a porta
+8765 somente em redes privadas. O modo Tkinter continua disponível em Iniciar.bat.

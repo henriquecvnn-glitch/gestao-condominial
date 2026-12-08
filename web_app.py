@@ -5,6 +5,7 @@ import html
 import json
 import mimetypes
 import os
+import socket
 import threading
 import webbrowser
 
@@ -118,11 +119,15 @@ def receipts(out):
 
 
 if __name__ == "__main__":
+    host = os.environ.get("GESTAO_HOST", "0.0.0.0")
     port = int(os.environ.get("GESTAO_PORTA", "8765"))
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    url = f"http://127.0.0.1:{port}/"
-    print(f"Gestão Condominial disponível em {url}")
-    threading.Timer(0.7, lambda: webbrowser.open(url)).start()
+    server = ThreadingHTTPServer((host, port), Handler)
+    local_url = f"http://127.0.0.1:{port}/"
+    lan_ip = socket.gethostbyname(socket.gethostname())
+    print(f"Gestão Condominial disponível neste computador: {local_url}")
+    print(f"Para pessoas na mesma rede: http://{lan_ip}:{port}/")
+    print("Para encerrar, pressione Ctrl+C nesta janela.")
+    threading.Timer(0.7, lambda: webbrowser.open(local_url)).start()
     try: server.serve_forever()
     except KeyboardInterrupt: pass
     finally: server.server_close()

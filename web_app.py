@@ -65,9 +65,9 @@ def page(query=None, message=""):
     notice = message or (f'<div class="message error">{esc(error)}</div>' if error else '')
     alerts_html = ''
     if out:
-        alerts = notificacoes(out, 5)
-        if alerts:
-            alerts_html = '<div class="card" id="notificacoes"><h3>🔔 Notificações recentes</h3>' + ''.join(f'<p><span class="tag">{esc(r[1])}</span> {esc(r[2])} <span class="small">{esc(r[3])}</span></p>' for r in alerts) + '</div>'
+        notifications = notificacoes(out, 5)
+        if notifications:
+            alerts_html = '<div class="card" id="notificacoes"><h3>🔔 Notificações recentes</h3>' + ''.join(f'<p><span class="tag">{esc(r[1])}</span> {esc(r[2])} <span class="small">{esc(r[3])}</span></p>' for r in notifications) + '</div>'
     outlook_form = f'''<div class="card"><form method="post" action="/outlook"><div class="grid"><div style="grid-column:span 2"><label>Pasta do Outlook</label><input name="pasta_outlook" value="Caixa de entrada &gt; OBRAS/ EMPRESAS &gt; 18 - LIVUS ORIENTE &gt; - CONDOMINIO &gt; - BOLETOS"></div><div><label>Termo no remetente/assunto</label><input name="termo" value="CondoConta"></div><input type="hidden" name="folder" value="{esc(DEFAULT_RECEBIDOS)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="year" value="{esc(year)}"></div><div class="actions"><button>🔎 Ler Outlook e baixar PDFs</button><span class="small">Somente leitura; os anexos vão para Recebidos/Outlook.</span></div></form></div>'''
     table_rows = ''.join(
         f'<tr class="{"alert" if r[7] else ""}"><td><b>{esc(r[0])}</b></td><td>{esc(r[1])}</td>'
@@ -93,6 +93,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path); query = parse_qs(parsed.query)
         if parsed.path == "/": return self.send_html(page(query))
+        if parsed.path == "/importar":
+            self.send_response(303); self.send_header("Location", "/"); self.end_headers(); return
         if parsed.path == "/exportar":
             try:
                 p = exportar(form_value(query, "control"), form_value(query, "out"), int(form_value(query, "year", "2026")))

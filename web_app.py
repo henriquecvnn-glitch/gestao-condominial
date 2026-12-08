@@ -9,10 +9,11 @@ import socket
 import threading
 import webbrowser
 
-from app import painel, importar, decidir, exportar
+from app import painel, importar, decidir, exportar, notificacoes
 
 
 BASE = Path(__file__).resolve().parent
+VERSION = "3.3.0"
 DEFAULT_RECEBIDOS = BASE / "Recebidos"
 DEFAULT_RESULTADOS = BASE / "Resultados"
 DEFAULT_RECEBIDOS.mkdir(exist_ok=True)
@@ -57,6 +58,11 @@ def page(query=None, message=""):
     alerts = sum(bool(r[7]) for r in rows)
     no_bill = sum(r[4] == 0 and r[3] not in ("Pago confirmado", "Não devido") for r in rows)
     notice = message or (f'<div class="message error">{esc(error)}</div>' if error else '')
+    alerts_html = ''
+    if out:
+        alerts = notificacoes(out, 5)
+        if alerts:
+            alerts_html = '<div class="card"><h3>Notificações recentes</h3>' + ''.join(f'<p><span class="tag">{esc(r[1])}</span> {esc(r[2])} <span class="small">{esc(r[3])}</span></p>' for r in alerts) + '</div>'
     table_rows = ''.join(
         f'<tr class="{"alert" if r[7] else ""}"><td><b>{esc(r[0])}</b></td><td>{esc(r[1])}</td>'
         f'<td>{"R$ %.2f" % r[2] if r[2] is not None else "—"}</td><td><span class="tag">{esc(r[3])}</span></td>'
@@ -67,7 +73,7 @@ def page(query=None, message=""):
 <div class="grid"><div class="metric"><span>Competências</span><b>{total}</b></div><div class="metric"><span>Pagamentos confirmados</span><b>{paid}</b></div><div class="metric"><span>Com alertas</span><b>{alerts}</b></div><div class="metric"><span>Sem boleto a verificar</span><b>{no_bill}</b></div></div>
 <div class="card"><form method="get"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"><label>Filtrar unidade, competência, situação ou alerta</label><div class="actions"><input name="q" value="{esc(search)}" placeholder="Ex.: A12 ou 2026-01"><button>Filtrar</button></div></form></div>
 <div class="card"><div class="table-wrap"><table><thead><tr><th>Unidade</th><th>Competência</th><th>Valor controle</th><th>Situação</th><th>Acordos</th><th>Responsável</th><th>Pago origem</th><th>Alertas</th><th>Registrar decisão</th></tr></thead><tbody>{table_rows or '<tr><td colspan="9" class="small">Informe a planilha e clique em Atualizar painel.</td></tr>'}</tbody></table></div></div>'''
-    return layout(content, notice)
+    return layout(alerts_html + content, notice)
 
 
 class Handler(BaseHTTPRequestHandler):

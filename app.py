@@ -5,7 +5,13 @@ from collections import Counter
 
 def db(out):
     out=Path(out); out.mkdir(parents=True,exist_ok=True)
-    c=sqlite3.connect(out/'Historico.sqlite'); c.executescript('''CREATE TABLE IF NOT EXISTS boletos(id TEXT PRIMARY KEY, unidade TEXT, competencias TEXT, vencimento TEXT, valor REAL, arquivo TEXT, alerta TEXT); CREATE TABLE IF NOT EXISTS decisoes(unidade TEXT, competencia TEXT, status TEXT, nota TEXT, data TEXT, PRIMARY KEY(unidade,competencia)); CREATE TABLE IF NOT EXISTS auditoria(unidade TEXT, competencia TEXT, status TEXT, nota TEXT, data TEXT);'''); return c
+    c=sqlite3.connect(out/'Historico.sqlite'); c.executescript('''CREATE TABLE IF NOT EXISTS boletos(id TEXT PRIMARY KEY, unidade TEXT, competencias TEXT, vencimento TEXT, valor REAL, arquivo TEXT, alerta TEXT); CREATE TABLE IF NOT EXISTS decisoes(unidade TEXT, competencia TEXT, status TEXT, nota TEXT, data TEXT, PRIMARY KEY(unidade,competencia)); CREATE TABLE IF NOT EXISTS auditoria(unidade TEXT, competencia TEXT, status TEXT, nota TEXT, data TEXT); CREATE TABLE IF NOT EXISTS notificacoes(id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT, mensagem TEXT, data TEXT, lida INTEGER DEFAULT 0);'''); return c
+
+def notificar(out,tipo,mensagem):
+    c=db(out); c.execute('INSERT INTO notificacoes(tipo,mensagem,data) VALUES(?,?,?)',(tipo,mensagem,datetime.datetime.now().isoformat(timespec='seconds'))); c.commit(); c.close()
+
+def notificacoes(out,limit=10):
+    c=db(out); rows=c.execute('SELECT id,tipo,mensagem,data,lida FROM notificacoes ORDER BY id DESC LIMIT ?',(limit,)).fetchall(); c.close(); return rows
 
 def controle(path,year):
     w=openpyxl.load_workbook(path,data_only=True); rows=list(w['Taxa condominial'].values); w.close(); h=[norm(x).strip() for x in rows[3]]; result={}; counts=Counter()
@@ -41,6 +47,7 @@ def importar(folder,control,out,year):
             else: registrar(out,p,origem)
         if any(f.glob('*.pdf')): path,n=importar_lote(f,control,out,year);total+=n
     if path is None: raise ValueError('Nenhum PDF na pasta de recebimento.')
+    notificar(out,'importacao',f'{total} novo(s) boleto(s) importado(s).')
     return path,total
 
 def painel(control,out,year):
@@ -63,7 +70,7 @@ def decidir(out,u,k,status,nota):
     if not nota.strip(): raise ValueError('Informe a evidência ou justificativa.')
     c=db(out); d=datetime.datetime.now().isoformat(timespec='seconds')
     with c:
-        c.execute('INSERT OR REPLACE INTO decisoes VALUES(?,?,?,?,?)',(u,k,status,nota,d)); c.execute('INSERT INTO auditoria VALUES(?,?,?,?,?)',(u,k,status,nota,d))
+        c.execute('INSERT OR REPLACE INTO decisoes VALUES(?,?,?,?,?)',(u,k,status,nota,d)); c.execute('INSERT INTO auditoria VALUES(?,?,?,?,?)',(u,k,status,nota,d)); c.execute('INSERT INTO notificacoes(tipo,mensagem,data) VALUES(?,?,?)',('decisao',f'Decisão registrada: {u} / {k} — {status}.',d))
     c.close()
 
 def exportar(control,out,year):

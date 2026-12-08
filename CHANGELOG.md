@@ -1,5 +1,11 @@
 # Changelog
 
+## Ajuste de layout das tabelas
+
+- Colunas com larguras proporcionais e espaçamento uniforme.
+- Conteúdos e títulos centralizados.
+- Controles de decisão alinhados no centro da célula.
+
 ## Totais financeiros do painel
 
 - Soma do valor quitado para pagamentos confirmados.

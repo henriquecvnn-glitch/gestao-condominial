@@ -34,7 +34,9 @@ def layout(content, message=""):
 
 
 def form_value(data, key, default=""):
-    return data.get(key, [default])[0].strip()
+    value = data.get(key, [default])[0].strip()
+    # Caminhos copiados do Explorer/PowerShell podem vir entre aspas.
+    return value.strip('"')
 
 
 def page(query=None, message=""):
@@ -48,6 +50,8 @@ def page(query=None, message=""):
     error = ""
     if control:
         try:
+            if not Path(control).is_file():
+                raise ValueError(f'Planilha não encontrada: {control}')
             rows, bills = painel(control, out, int(year))
         except Exception as exc:
             error = str(exc)

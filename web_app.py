@@ -64,7 +64,7 @@ def page(query=None, message=""):
         alerts = notificacoes(out, 5)
         if alerts:
             alerts_html = '<div class="card" id="notificacoes"><h3>🔔 Notificações recentes</h3>' + ''.join(f'<p><span class="tag">{esc(r[1])}</span> {esc(r[2])} <span class="small">{esc(r[3])}</span></p>' for r in alerts) + '</div>'
-    outlook_form = f'''<div class="card"><form method="post" action="/outlook"><div class="grid"><div><label>Termo no remetente/assunto</label><input name="termo" value="CondoConta"></div><input type="hidden" name="folder" value="{esc(DEFAULT_RECEBIDOS)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="year" value="{esc(year)}"></div><div class="actions"><button>🔎 Ler Outlook e baixar PDFs</button><span class="small">Somente leitura; os anexos vão para Recebidos/Outlook.</span></div></form></div>'''
+    outlook_form = f'''<div class="card"><form method="post" action="/outlook"><div class="grid"><div style="grid-column:span 2"><label>Pasta do Outlook</label><input name="pasta_outlook" value="Caixa de entrada &gt; Obras/Empresas &gt; 18 - LIVUS ORIENTE &gt; - BOLETOS"></div><div><label>Termo no remetente/assunto</label><input name="termo" value="CondoConta"></div><input type="hidden" name="folder" value="{esc(DEFAULT_RECEBIDOS)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="year" value="{esc(year)}"></div><div class="actions"><button>🔎 Ler Outlook e baixar PDFs</button><span class="small">Somente leitura; os anexos vão para Recebidos/Outlook.</span></div></form></div>'''
     table_rows = ''.join(
         f'<tr class="{"alert" if r[7] else ""}"><td><b>{esc(r[0])}</b></td><td>{esc(r[1])}</td>'
         f'<td>{"R$ %.2f" % r[2] if r[2] is not None else "—"}</td><td><span class="tag">{esc(r[3])}</span></td>'
@@ -102,7 +102,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/outlook":
             data = self.body()
             try:
-                result = ler_caixa(form_value(data, "folder"), form_value(data, "out"), form_value(data, "termo", "CondoConta"))
+                result = ler_caixa(form_value(data, "folder"), form_value(data, "out"), form_value(data, "termo", "CondoConta"), pasta_outlook=form_value(data, "pasta_outlook"))
                 msg = f'<div class="message">Outlook processado: <b>{result["baixados"]}</b> PDF(s) baixado(s), {result["ignorados"]} ignorado(s). Mensagens examinadas: {result["examinados"]}; correspondentes: {result["correspondentes"]}; anexos encontrados: {result["anexos"]}. Agora use Importar e conciliar PDFs.</div>'
                 if result['erros']: msg += f'<div class="message error">Erros: {esc("; ".join(result["erros"][:5]))}</div>'
                 self.send_html(page(data, msg))

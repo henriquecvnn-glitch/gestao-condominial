@@ -30,7 +30,36 @@ def _db(out):
     return c
 
 
-def ler_caixa(folder, out, termo='CondoConta', limite=100):
+def _find_child(parent, name):
+    wanted = name.strip().casefold()
+    for index in range(1, parent.Folders.Count + 1):
+        child = parent.Folders.Item(index)
+        if str(child.Name).strip().casefold() == wanted:
+            return child
+    return None
+
+
+def _outlook_folder(namespace, folder_path):
+    current = namespace.GetDefaultFolder(6)  # Caixa de Entrada
+    parts = [p.strip() for p in re.split(r'\s*>\s*', folder_path or '') if p.strip()]
+    if parts and parts[0].casefold() in ('caixa de entrada', 'inbox'):
+        parts = parts[1:]
+    for part in parts:
+        child = _find_child(current, part)
+        if child is None and '/' in part:
+            for nested in [p for p in part.split('/') if p.strip()]:
+                child = _find_child(current, nested)
+                if child is None: break
+                current = child
+            else:
+                continue
+        if child is None:
+            raise RuntimeError(f'Pasta do Outlook não encontrada: {part}')
+        current = child
+    return current
+
+
+def ler_caixa(folder, out, termo='CondoConta', limite=100, pasta_outlook='Caixa de entrada > Obras/Empresas > 18 - LIVUS ORIENTE > - BOLETOS'):
     """Executa a leitura no contexto COM da thread HTTP."""
     try:
         import pythoncom
@@ -38,12 +67,12 @@ def ler_caixa(folder, out, termo='CondoConta', limite=100):
         raise RuntimeError('Instale pywin32 para usar a integração com o Outlook.') from exc
     pythoncom.CoInitialize()
     try:
-        return _ler_caixa(folder, out, termo, limite)
+        return _ler_caixa(folder, out, termo, limite, pasta_outlook)
     finally:
         pythoncom.CoUninitialize()
 
 
-def _ler_caixa(folder, out, termo='CondoConta', limite=100):
+def _ler_caixa(folder, out, termo='CondoConta', limite=100, pasta_outlook='Caixa de entrada > Obras/Empresas > 18 - LIVUS ORIENTE > - BOLETOS'):
     """Baixa anexos PDF via perfil local do Outlook, sem alterar os e-mails."""
     try:
         import win32com.client
@@ -53,7 +82,8 @@ def _ler_caixa(folder, out, termo='CondoConta', limite=100):
     c = _db(out); baixados = 0; ignorados = 0; erros = []; examinados = 0; correspondentes = 0; anexos = 0
     try:
         outlook = win32com.client.Dispatch('Outlook.Application')
-        inbox = outlook.GetNamespace('MAPI').GetDefaultFolder(6)
+        namespace = outlook.GetNamespace('MAPI')
+        inbox = _outlook_folder(namespace, pasta_outlook)
         items = inbox.Items; items.Sort('[ReceivedTime]', True)
         for index in range(1, min(items.Count, limite) + 1):
             try:

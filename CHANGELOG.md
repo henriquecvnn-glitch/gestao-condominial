@@ -1,5 +1,10 @@
 # Changelog
 
+## Ajuste visual e contadores
+
+- Itens com alerta **Quitado** não entram mais nas contagens de alertas e revisão.
+- Painel atualizado com azul-marinho, dourado e fundos claros conforme a referência visual.
+
 ## Regra — pagamento quitado
 
 - Ao registrar **Pago confirmado**, o alerta da competência passa a mostrar **Quitado**.

@@ -1,5 +1,11 @@
 # Changelog
 
+## Totais financeiros do painel
+
+- Soma do valor quitado para pagamentos confirmados.
+- Soma do valor a pagar para itens em revisão.
+- Totais incluídos no resumo executivo e mensal do Excel.
+
 ## Registro em lote de decisões
 
 - Substituído o salvamento individual por um único formulário de alterações.

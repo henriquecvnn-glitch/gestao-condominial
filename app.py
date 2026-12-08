@@ -107,14 +107,16 @@ def exportar(control,out,year):
     s.append(['Ano analisado',year])
     s.append(['Total de competências',len(rows)])
     s.append(['Pagamentos confirmados',sum(r[3]=='Pago confirmado' for r in rows)])
+    s.append(['Valor quitado',sum(r[2] or 0 for r in rows if r[3]=='Pago confirmado')])
     s.append(['Itens para revisão',sum(r[3]=='Revisar' or (bool(r[7]) and r[7]!='Quitado') for r in rows)])
+    s.append(['Valor a pagar (revisar)',sum(r[2] or 0 for r in rows if r[3]=='Revisar')])
     s.append(['Sem boleto a verificar',sum(r[4]==0 and r[3] not in ('Pago confirmado','Não devido') for r in rows)])
     s.append(['Total de acordos importados',len(bills)])
 
-    s=w.create_sheet('Resumo mensal'); s.append(['Competência','Competências','Pagamentos confirmados','Itens para revisão','Sem boleto','Valor controle'])
+    s=w.create_sheet('Resumo mensal'); s.append(['Competência','Competências','Pagamentos confirmados','Itens para revisão','Sem boleto','Valor controle','Valor quitado','Valor a pagar'])
     monthly={}
     for r in rows:
-        item=monthly.setdefault(r[1],[0,0,0,0,0.0]); item[0]+=1; item[1]+=r[3]=='Pago confirmado'; item[2]+=r[3]=='Revisar' or (bool(r[7]) and r[7]!='Quitado'); item[3]+=r[4]==0 and r[3] not in ('Pago confirmado','Não devido'); item[4]+=r[2] or 0
+        item=monthly.setdefault(r[1],[0,0,0,0,0.0,0.0,0.0]); item[0]+=1; item[1]+=r[3]=='Pago confirmado'; item[2]+=r[3]=='Revisar' or (bool(r[7]) and r[7]!='Quitado'); item[3]+=r[4]==0 and r[3] not in ('Pago confirmado','Não devido'); item[4]+=r[2] or 0; item[5]+=r[2] or 0 if r[3]=='Pago confirmado' else 0; item[6]+=r[2] or 0 if r[3]=='Revisar' else 0
     for key in sorted(monthly): s.append([key,*monthly[key]])
 
     s=w.create_sheet('Controle mensal'); s.append(['Unidade','Competência','Valor controle','Situação','Qtd acordos','Responsável','Pago na origem','Alertas','Justificativa','Data decisão'])

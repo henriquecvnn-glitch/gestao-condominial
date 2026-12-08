@@ -103,7 +103,7 @@ class Handler(BaseHTTPRequestHandler):
             data = self.body()
             try:
                 result = ler_caixa(form_value(data, "folder"), form_value(data, "out"), form_value(data, "termo", "CondoConta"))
-                msg = f'<div class="message">Outlook processado: <b>{result["baixados"]}</b> PDF(s) baixado(s), {result["ignorados"]} ignorado(s). Agora use Importar e conciliar PDFs.</div>'
+                msg = f'<div class="message">Outlook processado: <b>{result["baixados"]}</b> PDF(s) baixado(s), {result["ignorados"]} ignorado(s). Mensagens examinadas: {result["examinados"]}; correspondentes: {result["correspondentes"]}; anexos encontrados: {result["anexos"]}. Agora use Importar e conciliar PDFs.</div>'
                 if result['erros']: msg += f'<div class="message error">Erros: {esc("; ".join(result["erros"][:5]))}</div>'
                 self.send_html(page(data, msg))
             except Exception as exc: self.send_html(page(data, f'<div class="message error">{esc(exc)}</div>'), 400)

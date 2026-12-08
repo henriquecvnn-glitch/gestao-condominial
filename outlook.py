@@ -50,7 +50,7 @@ def _ler_caixa(folder, out, termo='CondoConta', limite=100):
     except ImportError as exc:
         raise RuntimeError('Instale pywin32 para usar a integração com o Outlook.') from exc
     folder = Path(folder) / 'Outlook'; folder.mkdir(parents=True, exist_ok=True)
-    c = _db(out); baixados = 0; ignorados = 0; erros = []
+    c = _db(out); baixados = 0; ignorados = 0; erros = []; examinados = 0; correspondentes = 0; anexos = 0
     try:
         outlook = win32com.client.Dispatch('Outlook.Application')
         inbox = outlook.GetNamespace('MAPI').GetDefaultFolder(6)
@@ -59,13 +59,18 @@ def _ler_caixa(folder, out, termo='CondoConta', limite=100):
             try:
                 mail = items.Item(index)
                 if getattr(mail, 'Class', None) != 43: continue
+                examinados += 1
                 sender = str(getattr(mail, 'SenderEmailAddress', '') or '')
+                sender_name = str(getattr(mail, 'SenderName', '') or '')
                 subject = str(getattr(mail, 'Subject', '') or '')
-                if termo and termo.lower() not in f'{sender} {subject}'.lower(): continue
+                body_preview = str(getattr(mail, 'Body', '') or '')[:2000]
+                if termo and termo.lower() not in f'{sender} {sender_name} {subject} {body_preview}'.lower(): continue
+                correspondentes += 1
                 entry_id = str(getattr(mail, 'EntryID', '') or '')
                 for attachment_index in range(1, mail.Attachments.Count + 1):
                     attachment = mail.Attachments.Item(attachment_index)
                     original_name = safe_name(getattr(attachment, 'FileName', '') or 'boleto.pdf')
+                    anexos += 1
                     key = f'{entry_id}:{attachment_index}:{original_name}'
                     if c.execute('SELECT 1 FROM outlook_processados WHERE id=?', (key,)).fetchone(): ignorados += 1; continue
                     with tempfile.TemporaryDirectory() as temporary:
@@ -84,4 +89,4 @@ def _ler_caixa(folder, out, termo='CondoConta', limite=100):
                         c.execute('INSERT OR IGNORE INTO outlook_processados VALUES(?,?,?,?,?,?,?)', (key, datetime.datetime.now().isoformat(timespec='seconds'), sender, subject, original_name, saved, status)); c.commit()
             except Exception as exc: erros.append(f'Mensagem {index}: {exc}')
     finally: c.close()
-    return {'baixados': baixados, 'ignorados': ignorados, 'erros': erros, 'pasta': str(folder)}
+    return {'baixados': baixados, 'ignorados': ignorados, 'erros': erros, 'pasta': str(folder), 'examinados': examinados, 'correspondentes': correspondentes, 'anexos': anexos}

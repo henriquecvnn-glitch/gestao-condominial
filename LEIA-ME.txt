@@ -1,0 +1,22 @@
+GESTÃO CONDOMINIAL 3.0 — integração experimental supervisionada
+Extraia em nova pasta. Não exclua a V2. Faça backup da pasta Resultados da V2 com o aplicativo fechado. Na V3 selecione a MESMA pasta de histórico e resultados da V2, e a planilha original. Não mova os PDFs históricos.
+Execute Iniciar.bat (instala Playwright e Chromium, além das bibliotecas anteriores). Clique WhatsApp Web, leia o QR code no navegador aberto, selecione CondoConta Atendimento e role até os boletos desejados. Na janela de console pressione ENTER, confira os candidatos e digite s para baixar. Repita para outros trechos. Q encerra. Depois clique Importar boletos na interface principal.
+O navegador usa perfil local separado; proteja Perfil_WhatsApp e não compartilhe essa pasta. Para sair da conta, desconecte o dispositivo pelo WhatsApp. Não há envio de mensagens nem baixa financeira automática.
+A integração depende da interface do WhatsApp Web; seletores podem não funcionar ou não encontrar documentos já carregados. Se não houver candidatos ou houver falhas, baixe manualmente para a pasta Recebidos e importe normalmente. Não percorre todo o histórico automaticamente. A unidade é lida do PDF; para exceções use unidades.csv (arquivo;unidade), conforme V2. Não associa mensagens anteriores automaticamente. Não foi testado em uma sessão real do WhatsApp nem no Windows. Uso sujeito às políticas do WhatsApp e autorização da empresa.
+
+V3.2: selecione a mesma pasta Resultados da V3.1 (backup antes). O WhatsApp salva em Recebidos/WhatsApp e registra a origem no banco. Coloque arquivos manuais em Recebidos/Manual. PDFs antigos na raiz têm origem não confirmada. Use Central de recebimento para consultar, abrir PDF, importar e exportar. Atualize a lista após o download. O relatório de conciliação indicado ao final é o último lote; o painel e a exportação de recebimentos são consolidados. Data registrada é a data de download/registro, não a data da mensagem. A unidade continua sendo extraída do PDF ou CSV; não há associação automática com mensagens vizinhas. Não há importação automática ao fechar o navegador. Não mova o banco nem os PDFs sem backup.
+
+V3.3 - Captura assistida: após S, se o botão automático não for encontrado,
+clique no download de cada PDF no próprio WhatsApp Web, sem trocar de conversa.
+O programa captura os downloads do navegador dedicado e registra a origem WhatsApp.
+Aguarde a mensagem Salvo / registrado antes de pressionar Q no terminal.
+Não baixe documentos de outras conversas durante a captura.
+Use a mesma pasta de resultados anterior, após backup. Integração real não testada.
+
+MODO WEB LOCAL
+Para abrir a nova interface web, execute IniciarWeb.bat. O navegador abrirá em
+http://127.0.0.1:8765. Informe a planilha original, a pasta de resultados e o ano.
+O painel permite atualizar e filtrar competências, importar/consolidar PDFs,
+registrar decisões com evidência, consultar a central de recebimentos e exportar
+o Excel. O servidor fica apenas no computador local; encerre a janela do
+terminal para desligá-lo. O modo Tkinter continua disponível em Iniciar.bat.

@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite
+Resultados/
+Recebidos/**/*.pdf
+Recebidos/unidades.csv
+Perfil_WhatsApp/
+*.xlsx
+*.log

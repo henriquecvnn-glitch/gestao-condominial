@@ -1,0 +1,128 @@
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+from pathlib import Path
+import html
+import json
+import mimetypes
+import os
+import threading
+import webbrowser
+
+from app import painel, importar, decidir, exportar
+
+
+BASE = Path(__file__).resolve().parent
+DEFAULT_RECEBIDOS = BASE / "Recebidos"
+DEFAULT_RESULTADOS = BASE / "Resultados"
+DEFAULT_RECEBIDOS.mkdir(exist_ok=True)
+
+
+def esc(value):
+    return html.escape("" if value is None else str(value))
+
+
+def layout(content, message=""):
+    return f'''<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestão Condominial</title><style>
+:root{{--bg:#f4f7fb;--card:#fff;--ink:#172033;--muted:#6c7890;--primary:#17365d;--accent:#2f80ed;--line:#e3e9f2;--warn:#fff4d6;--ok:#e7f7ef}}
+*{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--ink);font:14px Segoe UI,Arial,sans-serif}}header{{background:linear-gradient(120deg,#17365d,#245b8f);color:white;padding:24px 4vw;display:flex;justify-content:space-between;align-items:center}}h1{{margin:0;font-size:25px}}header span{{opacity:.8}}main{{width:92vw;max-width:1500px;margin:22px auto}}.card{{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 5px 18px #17365d0d;margin-bottom:18px}}.grid{{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}}.metric{{padding:16px;border-radius:10px;background:#f7f9fc;border:1px solid var(--line)}}.metric b{{display:block;font-size:24px;color:var(--primary)}}label{{display:block;font-weight:600;margin-bottom:5px;color:var(--muted)}}input,select{{width:100%;padding:10px;border:1px solid #ccd6e4;border-radius:8px;background:white}}button,.button{{border:0;border-radius:8px;padding:10px 14px;background:var(--primary);color:#fff;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}}button.secondary,.button.secondary{{background:#e9eff7;color:var(--primary)}}.actions{{display:flex;gap:9px;flex-wrap:wrap;align-items:end;margin-top:14px}}.message{{padding:12px;border-radius:8px;background:var(--ok);margin-bottom:14px}}.error{{background:#ffe8e8;color:#9b1c1c}}.table-wrap{{overflow:auto;border:1px solid var(--line);border-radius:10px}}table{{border-collapse:collapse;width:100%;min-width:1000px}}th,td{{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}}th{{background:var(--primary);color:white;position:sticky;top:0}}tr:hover td{{background:#f8fbff}}.tag{{display:inline-block;padding:4px 7px;border-radius:20px;background:#edf2f8;font-size:12px}}.alert{{background:var(--warn)}}.small{{color:var(--muted);font-size:12px}}@media(max-width:900px){{.grid{{grid-template-columns:repeat(2,1fr)}}}}@media(max-width:600px){{.grid{{grid-template-columns:1fr}}header{{display:block}}}}
+</style></head><body><header><div><h1>Gestão Condominial</h1><span>Livus Oriente · painel web local</span></div><span>3.2</span></header><main>{message}{content}</main></body></html>'''
+
+
+def form_value(data, key, default=""):
+    return data.get(key, [default])[0].strip()
+
+
+def page(query=None, message=""):
+    query = query or {}
+    control = form_value(query, "control")
+    out = form_value(query, "out", str(DEFAULT_RESULTADOS))
+    year = form_value(query, "year", "2026")
+    search = form_value(query, "q")
+    rows = []
+    bills = []
+    error = ""
+    if control:
+        try:
+            rows, bills = painel(control, out, int(year))
+        except Exception as exc:
+            error = str(exc)
+    if search:
+        needle = search.lower()
+        rows = [r for r in rows if needle in " ".join(map(str, r)).lower()]
+    total = len(rows)
+    paid = sum(r[3] == "Pago confirmado" for r in rows)
+    alerts = sum(bool(r[7]) for r in rows)
+    no_bill = sum(r[4] == 0 and r[3] not in ("Pago confirmado", "Não devido") for r in rows)
+    notice = message or (f'<div class="message error">{esc(error)}</div>' if error else '')
+    table_rows = ''.join(
+        f'<tr class="{"alert" if r[7] else ""}"><td><b>{esc(r[0])}</b></td><td>{esc(r[1])}</td>'
+        f'<td>{"R$ %.2f" % r[2] if r[2] is not None else "—"}</td><td><span class="tag">{esc(r[3])}</span></td>'
+        f'<td>{r[4]}</td><td>{esc(r[5])}</td><td>{esc(r[6])}</td><td>{esc(r[7]) or "—"}</td>'
+        f'<td><form method="post" action="/decidir"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"><input type="hidden" name="unidade" value="{esc(r[0])}"><input type="hidden" name="competencia" value="{esc(r[1])}"><select name="status"><option>Pago confirmado</option><option>Não devido</option><option>Em aberto confirmado</option><option>Revisar</option><option>Boleto recebido</option></select><input name="nota" placeholder="evidência / justificativa" required><button>Salvar</button></form></td></tr>'
+        for r in rows)
+    content = f'''<div class="card"><form method="get"><div class="grid"><div style="grid-column:span 2"><label>Planilha de controle (.xlsx)</label><input name="control" value="{esc(control)}" placeholder="C:\\...\\controle.xlsx" required></div><div><label>Pasta de resultados</label><input name="out" value="{esc(out)}"></div><div><label>Ano</label><input name="year" type="number" value="{esc(year)}"></div></div><div class="actions"><button>Atualizar painel</button><a class="button secondary" href="/recebimentos?out={esc(out)}">Central de recebimento</a><a class="button secondary" href="/exportar?control={esc(control)}&out={esc(out)}&year={esc(year)}">Exportar Excel</a></div></form><hr><form method="post" action="/importar"><div class="grid"><div style="grid-column:span 2"><label>Importar PDFs da pasta</label><input name="folder" value="{esc(DEFAULT_RECEBIDOS)}" required></div><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"></div><div class="actions"><button>Importar e conciliar PDFs</button><span class="small">Os PDFs são preservados; o resultado vai para a pasta de histórico.</span></div></form></div>
+<div class="grid"><div class="metric"><span>Competências</span><b>{total}</b></div><div class="metric"><span>Pagamentos confirmados</span><b>{paid}</b></div><div class="metric"><span>Com alertas</span><b>{alerts}</b></div><div class="metric"><span>Sem boleto a verificar</span><b>{no_bill}</b></div></div>
+<div class="card"><form method="get"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"><label>Filtrar unidade, competência, situação ou alerta</label><div class="actions"><input name="q" value="{esc(search)}" placeholder="Ex.: A12 ou 2026-01"><button>Filtrar</button></div></form></div>
+<div class="card"><div class="table-wrap"><table><thead><tr><th>Unidade</th><th>Competência</th><th>Valor controle</th><th>Situação</th><th>Acordos</th><th>Responsável</th><th>Pago origem</th><th>Alertas</th><th>Registrar decisão</th></tr></thead><tbody>{table_rows or '<tr><td colspan="9" class="small">Informe a planilha e clique em Atualizar painel.</td></tr>'}</tbody></table></div></div>'''
+    return layout(content, notice)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def send_html(self, body, status=200):
+        raw = body.encode("utf-8")
+        self.send_response(status); self.send_header("Content-Type", "text/html; charset=utf-8"); self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
+
+    def body(self):
+        size = int(self.headers.get("Content-Length", 0)); return parse_qs(self.rfile.read(size).decode("utf-8"))
+
+    def do_GET(self):
+        parsed = urlparse(self.path); query = parse_qs(parsed.query)
+        if parsed.path == "/": return self.send_html(page(query))
+        if parsed.path == "/exportar":
+            try:
+                p = exportar(form_value(query, "control"), form_value(query, "out"), int(form_value(query, "year", "2026")))
+                self.send_html(page(query, f'<div class="message">Arquivo exportado: <b>{esc(p)}</b></div>'))
+            except Exception as exc: self.send_html(page(query, f'<div class="message error">{esc(exc)}</div>'), 400)
+            return
+        if parsed.path == "/recebimentos": return self.send_html(receipts(form_value(query, "out", str(DEFAULT_RESULTADOS))))
+        self.send_error(404)
+
+    def do_POST(self):
+        if self.path == "/importar":
+            data = self.body()
+            try:
+                report, count = importar(form_value(data, "folder"), form_value(data, "control"), form_value(data, "out"), int(form_value(data, "year", "2026")))
+                self.send_html(page(data, f'<div class="message">Importação concluída: <b>{count}</b> novos boletos. Relatório: <b>{esc(report)}</b></div>'))
+            except Exception as exc: self.send_html(page(data, f'<div class="message error">{esc(exc)}</div>'), 400)
+            return
+        if self.path == "/decidir":
+            data = self.body()
+            try:
+                decidir(form_value(data, "out"), form_value(data, "unidade"), form_value(data, "competencia"), form_value(data, "status"), form_value(data, "nota"))
+                self.send_html(page(data, '<div class="message">Decisão registrada com sucesso.</div>'))
+            except Exception as exc: self.send_html(page(data, f'<div class="message error">{esc(exc)}</div>'), 400)
+            return
+        self.send_error(404)
+
+    def log_message(self, *_): pass
+
+
+def receipts(out):
+    from recebimento import listar
+    try: rows = listar(out)
+    except Exception as exc: return layout(f'<div class="card"><h2>Central de recebimento</h2><div class="message error">{esc(exc)}</div></div>')
+    body = ''.join(f'<tr><td>{esc(r[0])}</td><td>{esc(r[1])}</td><td>{esc(Path(r[2]).name)}</td><td>{esc(r[3])}</td><td>{esc(r[4])}</td><td>{esc(r[5])}</td><td>{esc(r[6])}</td></tr>' for r in rows)
+    return layout(f'<div class="card"><h2>Central de recebimento</h2><p class="small">Pasta de histórico: {esc(out)}</p><a class="button secondary" href="/">Voltar ao painel</a></div><div class="card"><div class="table-wrap"><table><thead><tr><th>Origem</th><th>Recebido em</th><th>Arquivo</th><th>Unidade</th><th>Competências</th><th>Valor</th><th>Situação</th></tr></thead><tbody>{body or "<tr><td colspan=7>Nenhum recebimento registrado.</td></tr>"}</tbody></table></div></div>')
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("GESTAO_PORTA", "8765"))
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    url = f"http://127.0.0.1:{port}/"
+    print(f"Gestão Condominial disponível em {url}")
+    threading.Timer(0.7, lambda: webbrowser.open(url)).start()
+    try: server.serve_forever()
+    except KeyboardInterrupt: pass
+    finally: server.server_close()

@@ -1,0 +1,121 @@
+from legado import *
+from recebimento import registrar, listar, janela, digest
+import sqlite3
+from collections import Counter
+
+def db(out):
+    out=Path(out); out.mkdir(parents=True,exist_ok=True)
+    c=sqlite3.connect(out/'Historico.sqlite'); c.executescript('''CREATE TABLE IF NOT EXISTS boletos(id TEXT PRIMARY KEY, unidade TEXT, competencias TEXT, vencimento TEXT, valor REAL, arquivo TEXT, alerta TEXT); CREATE TABLE IF NOT EXISTS decisoes(unidade TEXT, competencia TEXT, status TEXT, nota TEXT, data TEXT, PRIMARY KEY(unidade,competencia)); CREATE TABLE IF NOT EXISTS auditoria(unidade TEXT, competencia TEXT, status TEXT, nota TEXT, data TEXT);'''); return c
+
+def controle(path,year):
+    w=openpyxl.load_workbook(path,data_only=True); rows=list(w['Taxa condominial'].values); w.close(); h=[norm(x).strip() for x in rows[3]]; result={}; counts=Counter()
+    for r in rows[4:]:
+        if str(r[1]).strip().upper() not in ('A','B') or not str(r[2]).isdigit(): continue
+        u=str(r[1]).strip().upper()+str(int(r[2])); counts[u]+=1
+        for m,name in enumerate(MONTHS,1):
+            if norm(name) not in h: continue
+            v=r[h.index(norm(name))]
+            if isinstance(v,(int,float)) and v>0: result[u,f'{year}-{m:02}']=(v,str(r[15] or ''),str(r[16] or ''))
+    return result,counts
+
+def importar_lote(folder,control,out,year):
+    path,n,v=process(folder,control,out,year); w=openpyxl.load_workbook(path,data_only=True); c=db(out); added=0
+    with c:
+        for r in list(w['Conciliação'].values)[1:]:
+            if not r[12]: continue
+            p=Path(r[12]); digest=hashlib.sha256(p.read_bytes()).hexdigest()
+            added+=c.execute('INSERT OR IGNORE INTO boletos VALUES(?,?,?,?,?,?,?)',(digest,r[1],r[2],r[3],r[4],str(p.resolve()),r[11])).rowcount
+    c.close(); w.close(); return path,added
+
+def importar(folder,control,out,year):
+    folder=Path(folder); folder.mkdir(parents=True,exist_ok=True)
+    for sub in ('WhatsApp','Manual'): (folder/sub).mkdir(exist_ok=True)
+    total=0; path=None
+    for f,origem in [(folder,'Origem anterior não confirmada'),(folder/'Manual','Manual'),(folder/'WhatsApp','WhatsApp')]:
+        for p in f.glob('*.pdf'):
+            # Only downloader-confirmed WhatsApp origin is asserted.
+            if origem=='WhatsApp':
+                from recebimento import connect
+                c=connect(out); known=c.execute('SELECT 1 FROM recebimentos WHERE id=? AND origem=?',(digest(p),'WhatsApp')).fetchone();c.close()
+                registrar(out,p,'WhatsApp' if known else 'Origem anterior não confirmada')
+            else: registrar(out,p,origem)
+        if any(f.glob('*.pdf')): path,n=importar_lote(f,control,out,year);total+=n
+    if path is None: raise ValueError('Nenhum PDF na pasta de recebimento.')
+    return path,total
+
+def painel(control,out,year):
+    base,counts=controle(control,year); c=db(out); bills=c.execute('SELECT * FROM boletos ORDER BY unidade, vencimento').fetchall(); decisions={(u,k):(s,n,d) for u,k,s,n,d in c.execute('SELECT * FROM decisoes')}; c.close(); coverage={}
+    for ident,u,comps,d,v,p,a in bills:
+        for k in comps.split('_'): coverage.setdefault((u,k),[]).append((ident,d,v,p,a))
+    result=[]
+    for u,k in sorted(set(base)|set(coverage)|set(decisions)):
+        v,pago,resp=base.get((u,k),(None,'','')); b=coverage.get((u,k),[]); dec=decisions.get((u,k)); flags=[]
+        if counts[u]!=1: flags.append('Unidade ausente/duplicada')
+        if v is None: flags.append('Sem valor no controle')
+        if norm(pago).strip()=='pago': flags.append('PAGO na origem: confirmar mês')
+        if len(b)>1: flags.append('Acordos sobrepostos')
+        if b and any('Diferença' in x[4] for x in b): flags.append('Diferença no acordo')
+        status=dec[0] if dec else ('Revisar' if flags else 'Boleto recebido' if b else 'A confirmar / sem boleto')
+        result.append((u,k,v,status,len(b),resp,pago,'; '.join(flags),dec[1] if dec else '',dec[2] if dec else ''))
+    return result,bills
+
+def decidir(out,u,k,status,nota):
+    if not nota.strip(): raise ValueError('Informe a evidência ou justificativa.')
+    c=db(out); d=datetime.datetime.now().isoformat(timespec='seconds')
+    with c:
+        c.execute('INSERT OR REPLACE INTO decisoes VALUES(?,?,?,?,?)',(u,k,status,nota,d)); c.execute('INSERT INTO auditoria VALUES(?,?,?,?,?)',(u,k,status,nota,d))
+    c.close()
+
+def exportar(control,out,year):
+    rows,bills=painel(control,out,year); w=openpyxl.Workbook(); s=w.active;s.title='Controle mensal';s.append(['Unidade','Competência','Valor controle','Situação','Qtd acordos','Responsável','Pago na origem','Alertas','Justificativa','Data decisão']);
+    for r in rows:s.append(r)
+    s=w.create_sheet('Histórico boletos');s.append(['ID','Unidade','Competências','Vencimento','Valor total acordo','Arquivo','Alertas']);
+    for r in bills:s.append(r)
+    s=w.create_sheet('Auditoria');s.append(['Unidade','Competência','Situação','Justificativa','Data']);c=db(out)
+    for r in c.execute('SELECT * FROM auditoria ORDER BY data'):s.append(r)
+    c.close()
+    for s in w:
+        s.freeze_panes='C2';s.auto_filter.ref=s.dimensions
+        for x in s[1]:x.fill=PatternFill('solid',fgColor='17365D');x.font=Font(bold=True,color='FFFFFF')
+        for col in s.columns:s.column_dimensions[get_column_letter(col[0].column)].width=min(75,max(15,max(len(str(x.value or '')) for x in col)+2))
+    p=Path(out)/f'Gestao_{datetime.datetime.now():%Y%m%d_%H%M%S_%f}.xlsx';w.save(p);return p
+
+def gui():
+    root=tk.Tk();root.title('Gestão Condominial 3.2 | Livus Oriente');root.geometry('1100x720');root.columnconfigure(1,weight=1);root.rowconfigure(6,weight=1)
+    (BASE/'Recebidos').mkdir(exist_ok=True); vs=[tk.StringVar(value=str(BASE/'Recebidos')),tk.StringVar(),tk.StringVar(value=str(BASE/'Resultados'))];year=tk.StringVar(value='2026'); filt=tk.StringVar(); info=tk.StringVar()
+    for i,label in enumerate(['Pasta dos boletos','Planilha original','Pasta de histórico e resultados']):
+        ttk.Label(root,text=label).grid(row=i,column=0,padx=8,pady=5,sticky='w');ttk.Entry(root,textvariable=vs[i]).grid(row=i,column=1,sticky='ew');ttk.Button(root,text='Selecionar',command=lambda i=i:vs[i].set((filedialog.askopenfilename(filetypes=[('Excel','*.xlsx')]) if i==1 else filedialog.askdirectory()) or vs[i].get())).grid(row=i,column=2)
+    ttk.Label(root,text='Ano da planilha').grid(row=3,column=0);ttk.Entry(root,textvariable=year).grid(row=3,column=1,sticky='w');bar=ttk.Frame(root);bar.grid(row=4,column=0,columnspan=3,sticky='ew');ttk.Label(root,textvariable=info).grid(row=5,column=0,columnspan=3,sticky='w')
+    frame=ttk.Frame(root);frame.grid(row=6,column=0,columnspan=3,sticky='nsew');frame.rowconfigure(0,weight=1);frame.columnconfigure(0,weight=1)
+    tree=ttk.Treeview(frame,columns=('u','k','v','s','n','r','a'),show='headings',selectmode='browse');tree.grid(row=0,column=0,sticky='nsew');scroll=ttk.Scrollbar(frame,orient='vertical',command=tree.yview);scroll.grid(row=0,column=1,sticky='ns');tree.configure(yscrollcommand=scroll.set)
+    for k,l,width in zip(tree['columns'],['Unidade','Competência','Valor controle','Situação','Acordos','Responsável','Alertas'],[80,100,110,180,65,110,330]):tree.heading(k,text=l);tree.column(k,width=width)
+    def args():
+        if not vs[1].get():raise ValueError('Selecione a planilha.')
+        return vs[1].get(),vs[2].get(),int(year.get())
+    def refresh():
+        rows,bills=painel(*args());tree.delete(*tree.get_children());q=filt.get().lower();
+        for u,k,v,s,n,r,p,a,nota,d in rows:
+            if q in ' '.join(map(str,(u,k,s,r,a))).lower():tree.insert('', 'end',values=(u,k,f'{v:.2f}' if v is not None else '',s,n,r,a))
+        info.set(f'{len(bills)} acordos históricos | {len(rows)} competências | {sum(r[3]=="Pago confirmado" for r in rows)} pagamentos confirmados | {sum(r[4]==0 and r[3] not in ("Pago confirmado","Não devido") for r in rows)} sem boleto a verificar')
+    def safe(fn):
+        try:fn()
+        except Exception as e:messagebox.showerror('Erro',str(e))
+    def run():
+        p,n=importar(vs[0].get(),*args());refresh();messagebox.showinfo('Importação',f'{n} novos boletos. Relatório: {p}')
+    def mark():
+        from tkinter import simpledialog
+        sel=tree.selection()
+        if not sel:raise ValueError('Selecione uma competência.')
+        u,k,*_=tree.item(sel[0],'values');s=status.get();nota=simpledialog.askstring('Evidência',f'{u} / {k}: informe comprovante ou justificativa')
+        if nota is None:return
+        if messagebox.askyesno('Confirmar',f'Registrar {s} para {u} / {k}?'):
+            decidir(vs[2].get(),u,k,s,nota);refresh()
+    for label,fn in [('Importar boletos',run),('Atualizar painel',refresh),('Exportar Excel',lambda:messagebox.showinfo('Exportado',str(exportar(*args()))))]:ttk.Button(bar,text=label,command=lambda fn=fn:safe(fn)).pack(side='left',padx=4)
+    def whatsapp():
+        import subprocess, sys
+        if not vs[0].get(): raise ValueError('Selecione a pasta dos boletos.')
+        subprocess.Popen([sys.executable, str(BASE/'whatsapp.py'), vs[0].get(), '--out', vs[2].get()], creationflags=getattr(subprocess,'CREATE_NEW_CONSOLE',0))
+    ttk.Button(bar,text='WhatsApp Web',command=lambda:safe(whatsapp)).pack(side='left',padx=4)
+    ttk.Button(bar,text='Central de recebimento',command=lambda:safe(lambda:janela(root,vs[2].get(),vs[0].get(),lambda:safe(run)))).pack(side='left',padx=4)
+    ttk.Entry(bar,textvariable=filt,width=18).pack(side='left');ttk.Button(bar,text='Filtrar',command=lambda:safe(refresh)).pack(side='left');bottom=ttk.Frame(root);bottom.grid(row=7,column=0,columnspan=3,pady=10);status=tk.StringVar(value='Pago confirmado');ttk.Combobox(bottom,textvariable=status,values=['Pago confirmado','Não devido','Em aberto confirmado','Revisar','Boleto recebido'],state='readonly').pack(side='left');ttk.Button(bottom,text='Registrar decisão na competência selecionada',command=lambda:safe(mark)).pack(side='left');root.mainloop()
+if __name__=='__main__':gui()

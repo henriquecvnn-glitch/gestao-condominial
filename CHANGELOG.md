@@ -1,5 +1,11 @@
 # Changelog
 
+## Registro em lote de decisões
+
+- Substituído o salvamento individual por um único formulário de alterações.
+- Apenas as unidades com justificativa preenchida são gravadas.
+- Decisões em lote continuam registradas na auditoria e no backup automático.
+
 ## Filtro de situação — quitado
 
 - Opção **Quitado** adicionada ao filtro de situação.

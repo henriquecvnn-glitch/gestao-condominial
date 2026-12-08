@@ -109,20 +109,25 @@ def page(query=None, message=""):
     outlook_form = f'''<div class="card"><form method="post" action="/outlook"><div class="grid"><div style="grid-column:span 2"><label>Pasta do Outlook</label><input name="pasta_outlook" value="{esc(CONFIG["pasta_outlook"])}"></div><div><label>Termo no remetente/assunto</label><input name="termo" value="{esc(CONFIG["termo_outlook"])}"></div><input type="hidden" name="folder" value="{esc(DEFAULT_RECEBIDOS)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="year" value="{esc(year)}"></div><div class="actions"><button>🔎 Ler Outlook e baixar PDFs</button><span class="small">Somente leitura; os anexos vão para Recebidos/Outlook.</span></div></form></div>'''
     active_rows = [r for r in rows if r[3] != 'Pago confirmado']
     paid_rows = [r for r in rows if r[3] == 'Pago confirmado']
-    def row_html(r):
+    def row_html(r, index=None):
+        if index is None:
+            decision_cell = '<span class="tag">Quitado</span>'
+        else:
+            options = ''.join(f'<option {"selected" if value == r[3] else ""}>{value}</option>' for value in ("Pago confirmado", "Não devido", "Em aberto confirmado", "Revisar", "Boleto recebido"))
+            decision_cell = f'<input type="hidden" name="unidade_{index}" value="{esc(r[0])}"><input type="hidden" name="competencia_{index}" value="{esc(r[1])}"><select name="status_{index}">{options}</select><input name="nota_{index}" placeholder="evidência / justificativa">'
         return (
         f'<tr class="{"alert" if r[7] else ""}"><td><b>{esc(r[0])}</b></td><td>{esc(r[1])}</td>'
         f'<td>{"R$ %.2f" % r[2] if r[2] is not None else "—"}</td><td><span class="tag">{esc(r[3])}</span></td>'
         f'<td>{r[4]}</td><td>{esc(r[5])}</td><td>{esc(r[6])}</td><td>{esc(r[7]) or "—"}</td>'
-        f'<td><form method="post" action="/decidir"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"><input type="hidden" name="unidade" value="{esc(r[0])}"><input type="hidden" name="competencia" value="{esc(r[1])}"><select name="status"><option>Pago confirmado</option><option>Não devido</option><option>Em aberto confirmado</option><option>Revisar</option><option>Boleto recebido</option></select><input name="nota" placeholder="evidência / justificativa" required><button type="submit" formmethod="post" formaction="/decidir">Salvar</button></form></td></tr>'
+        f'<td>{decision_cell}</td></tr>'
         )
-    table_rows = ''.join(row_html(r) for r in active_rows)
+    table_rows = ''.join(row_html(r, i) for i, r in enumerate(active_rows))
     paid_table_rows = ''.join(row_html(r) for r in paid_rows)
     filter_options = lambda values, selected: ''.join(f'<option value="{esc(v)}" {"selected" if v == selected else ""}>{esc(v)}</option>' for v in values)
     content = f'''<div class="card"><form method="get"><div class="grid"><div style="grid-column:span 2"><label>Planilha de controle (.xlsx)</label><input name="control" value="{esc(control)}" placeholder="C:\\...\\controle.xlsx" required></div><div><label>Pasta de resultados</label><input name="out" value="{esc(out)}"></div><div><label>Ano</label><input name="year" type="number" value="{esc(year)}"></div></div><div class="actions"><button>Atualizar painel</button><button formaction="/configurar" formmethod="post">Salvar caminhos fixos</button><a class="button secondary" href="/backup?out={esc(out)}">Criar backup agora</a><a class="button secondary" href="/recebimentos?out={esc(out)}">Central de recebimento</a><a class="button secondary" href="/exportar?control={esc(control)}&out={esc(out)}&year={esc(year)}">Exportar relatório completo</a></div></form><hr><form method="post" action="/importar"><div class="grid"><div style="grid-column:span 2"><label>Planilha para esta importação (.xlsx)</label><input name="control" value="{esc(control)}" placeholder="C:\\...\\controle.xlsx" required></div><div style="grid-column:span 2"><label>Importar PDFs da pasta</label><input name="folder" value="{esc(DEFAULT_RECEBIDOS)}" required></div><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"></div><div class="actions"><button>Importar e conciliar PDFs</button><span class="small">Os PDFs são preservados; o resultado vai para a pasta de histórico.</span></div></form></div>
 <div class="metrics"><div class="metric"><span>Competências</span><b>{total}</b></div><div class="metric"><span>Pagamentos confirmados</span><b>{paid}</b></div><div class="metric"><span>Com alertas</span><b>{alerts}</b></div><div class="metric"><span>Sem boleto a verificar</span><b>{no_bill}</b></div><div class="metric"><span>Itens para revisar</span><b>{review}</b></div></div>
 <div class="card"><form method="get"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"><div class="grid"><div><label>Unidade</label><select name="unidade"><option value="">Todas</option>{filter_options(units, unit_filter)}</select></div><div><label>Competência / mês</label><select name="competencia"><option value="">Todas</option>{filter_options(competencies, month_filter)}</select></div><div><label>Situação</label><select name="situacao"><option value="">Todas</option>{filter_options(statuses, status_filter)}</select></div><div><label>Busca livre</label><input name="q" value="{esc(search)}" placeholder="Unidade, mês ou alerta"></div></div><div class="actions"><button>Filtrar</button><a class="button secondary" href="/?control={esc(control)}&out={esc(out)}&year={esc(year)}">Limpar filtros</a></div></form></div>
-<div class="card"><h3>Pendências e acompanhamento</h3><div class="table-wrap"><table><thead><tr><th>Unidade</th><th>Competência</th><th>Valor controle</th><th>Situação</th><th>Acordos</th><th>Responsável</th><th>Pago origem</th><th>Alertas</th><th>Registrar decisão</th></tr></thead><tbody>{table_rows or '<tr><td colspan="9" class="small">Nenhuma pendência para os filtros selecionados.</td></tr>'}</tbody></table></div></div>
+<div class="card"><h3>Pendências e acompanhamento</h3><form method="post" action="/decidir_lote"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"><input type="hidden" name="total" value="{len(active_rows)}"><div class="table-wrap"><table><thead><tr><th>Unidade</th><th>Competência</th><th>Valor controle</th><th>Situação</th><th>Acordos</th><th>Responsável</th><th>Pago origem</th><th>Alertas</th><th>Registrar decisão</th></tr></thead><tbody>{table_rows or '<tr><td colspan="9" class="small">Nenhuma pendência para os filtros selecionados.</td></tr>'}</tbody></table></div><div class="actions"><button type="submit">Salvar alterações</button><span class="small">Preencha somente as unidades que deseja alterar. Linhas sem justificativa serão ignoradas.</span></div></form></div>
 <div class="card"><h3>Pagamentos quitados</h3><div class="table-wrap"><table><thead><tr><th>Unidade</th><th>Competência</th><th>Valor controle</th><th>Situação</th><th>Acordos</th><th>Responsável</th><th>Pago origem</th><th>Alertas</th><th>Registro</th></tr></thead><tbody>{paid_table_rows or '<tr><td colspan="9" class="small">Nenhum pagamento confirmado para os filtros selecionados.</td></tr>'}</tbody></table></div></div>'''
     return layout(alerts_html + outlook_form + content, notice)
 
@@ -196,6 +201,21 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 decidir(form_value(data, "out"), form_value(data, "unidade"), form_value(data, "competencia"), form_value(data, "status"), form_value(data, "nota"))
                 self.send_html(page(data, '<div class="message">Decisão registrada com sucesso.</div>'))
+            except Exception as exc: self.send_html(page(data, f'<div class="message error">{esc(exc)}</div>'), 400)
+            return
+        if self.path == "/decidir_lote":
+            data = self.body()
+            try:
+                total = int(form_value(data, "total", "0")); saved = 0
+                for index in range(total):
+                    nota = form_value(data, f"nota_{index}")
+                    if not nota:
+                        continue
+                    decidir(form_value(data, "out"), form_value(data, f"unidade_{index}"), form_value(data, f"competencia_{index}"), form_value(data, f"status_{index}"), nota)
+                    saved += 1
+                if not saved:
+                    raise ValueError("Preencha a justificativa de pelo menos uma unidade para salvar.")
+                self.send_html(page(data, f'<div class="message">{saved} decisão(ões) registrada(s) com sucesso.</div>'))
             except Exception as exc: self.send_html(page(data, f'<div class="message error">{esc(exc)}</div>'), 400)
             return
         self.send_error(404)

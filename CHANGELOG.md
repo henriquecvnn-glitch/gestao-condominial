@@ -1,0 +1,41 @@
+# Changelog
+
+## [3.4.0] — referência de requisitos, ainda não validada nesta cópia
+
+Requisitos informados para a versão de referência: recuperação de downloads do Chromium, identificação de PDFs sem extensão, validação da assinatura interna, persistência após encerramento do navegador, renomeação, associação entre mensagem/unidade/documento e prevenção de duplicidades.
+
+**Nota de auditoria:** não foi localizado nesta pasta um commit, arquivo ou pacote identificável exclusivamente como V3.4. A implementação disponível contém parte desses mecanismos em `whatsapp.py`, mas precisa ser validada com documentos reais.
+
+## [3.3.0] — estado encontrado
+
+- Interface web local para painel, filtros, importação, decisões, recebimentos e exportação.
+- Acesso opcional pela rede local na porta 8765.
+- Notificações persistidas no SQLite para importações e decisões.
+- Versão exibida no cabeçalho do painel.
+- Captura assistida de downloads do WhatsApp Web por eventos do Playwright.
+- Validação de assinatura `%PDF-`, cópia para pasta controlada, extensão `.pdf` e prevenção de cópias por SHA-256.
+
+## [3.2.0]
+
+- Registro da origem dos documentos no banco de recebimentos.
+- Central de recebimento e exportação consolidada.
+
+## [3.1.0]
+
+- Correções na identificação de mensagens e boletos.
+
+## [3.0.0]
+
+- Integração experimental com WhatsApp Web.
+
+## Próxima versão — 3.5.0
+
+Plano após aprovação do diagnóstico:
+
+1. Criar testes automatizados isolados para arquivos sem extensão, temporários e eventos de download.
+2. Reproduzir a captura com dados de teste e registrar logs estruturados.
+3. Separar captura, persistência e conciliação para permitir recuperação segura após falhas.
+4. Implementar associação rastreável entre mensagem, arquivo, unidade e competências.
+5. Validar duplicidades, encerramento do Chromium e reinício do processo.
+6. Executar validação com cópia dos boletos reais de outubro/novembro de 2026.
+7. Somente depois atualizar a versão e publicar a release.

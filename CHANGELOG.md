@@ -1,5 +1,13 @@
 # Changelog
 
+## Próxima versão — automação dos boletos
+
+- Leitura automática do formato real dos boletos CondoConta.
+- Identificação da unidade pelo padrão `Unidade A/B - número`.
+- Identificação da competência por `MM/AA` e `Mês - AAAA`.
+- Captura do valor oficial do documento e do vencimento.
+- PDFs válidos deixam de ser enviados para revisão por causa apenas do formato da competência.
+
 ## [3.4.0] — referência de requisitos, ainda não validada nesta cópia
 
 Requisitos informados para a versão de referência: recuperação de downloads do Chromium, identificação de PDFs sem extensão, validação da assinatura interna, persistência após encerramento do navegador, renomeação, associação entre mensagem/unidade/documento e prevenção de duplicidades.

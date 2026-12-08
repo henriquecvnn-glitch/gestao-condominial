@@ -9,6 +9,38 @@ from openpyxl.utils import get_column_letter
 BASE=Path(__file__).resolve().parent
 MONTHS='janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro'.split()
 def norm(s): return ''.join(c for c in unicodedata.normalize('NFD',str(s).lower()) if unicodedata.category(c)!='Mn')
+
+def money(value):
+    value=str(value).strip().replace('R$','').replace(' ','')
+    if ',' in value: value=value.replace('.','').replace(',','.')
+    return float(value)
+
+def boleto_data(text, year):
+    normalized=norm(text)
+    units={a.upper()+str(int(b)) for a,b in re.findall(r'unidades?\s+([ab])\s*-\s*0*(\d+)',normalized)}
+    if len(units)>1: raise ValueError('Mais de uma unidade no PDF')
+    unit=next(iter(units), '')
+    if not unit: raise ValueError('Unidade não identificada; preencher unidades.csv')
+    if 'livus oriente' not in normalized: raise ValueError('Empreendimento não confirmado')
+
+    comps=set()
+    for month,year_text in re.findall(r'\b(0?[1-9]|1[0-2])\s*/\s*(\d{2}|\d{4})\b',text):
+        full_year=int(year_text); full_year=2000+full_year if full_year<100 else full_year
+        if full_year==year: comps.add((full_year,int(month)))
+    normalized_months=[norm(m) for m in MONTHS]
+    for month_name,year_text in re.findall(r'\b(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s*[-/]\s*(\d{4})\b',normalized):
+        comps.add((int(year_text),normalized_months.index(month_name)+1))
+    if not comps: raise ValueError('Competências não identificadas')
+
+    due_match=re.search(r'vencimento\s*(?:\n|:)\s*(\d{2}/\d{2}/\d{4})',normalized)
+    dates=re.findall(r'\b\d{2}/\d{2}/\d{4}\b',text)
+    due=due_match.group(1) if due_match else (max(dates,key=lambda d:datetime.datetime.strptime(d,'%d/%m/%Y')) if dates else '')
+    value_match=re.search(r'\(=\)\s*valor\s+do\s+documento\s*(?:\n|:)\s*r?\$?\s*([\d.]+(?:,\d{2})?)',normalized)
+    if not value_match:
+        value_match=re.search(r'valor\s+do\s+documento\s*(?:\n|:)\s*r?\$?\s*([\d.]+(?:,\d{2})?)',normalized)
+    if not value_match: raise ValueError('Valor do documento não identificado')
+    return unit,sorted(comps),due,money(value_match.group(1))
+
 def process(folder,control,out,year):
     folder,control,out=map(Path,(folder,control,out)); out.mkdir(parents=True,exist_ok=True)
     dest=out/'Boletos'; dest.mkdir(exist_ok=True)
@@ -30,16 +62,11 @@ def process(folder,control,out,year):
             with fitz.open(p) as doc: t='\n'.join(page.get_text(sort=True) for page in doc)
             n=norm(t); matches={a.upper()+str(int(b)) for a,b in re.findall(r'unidades?\s+([ab])\s*-\s*0*(\d+)',n)}
             manual=mapping.get(p.name); flags=[]
-            if len(matches)>1: raise ValueError('Mais de uma unidade no PDF')
             u=next(iter(matches),manual)
             if not u: raise ValueError('Unidade não identificada; preencher unidades.csv')
             if manual and manual!=u: raise ValueError('Unidade da conversa diverge do PDF')
-            if 'livus oriente' not in n: raise ValueError('Empreendimento não confirmado')
-            comps=sorted({(int(y),[norm(m) for m in MONTHS].index(m)+1) for y,m in re.findall(r'arrecadacao:\s*(\d{4})\s*-\s*([a-z]+)',n) if m in [norm(m) for m in MONTHS]})
-            if not comps: raise ValueError('Competências não identificadas')
-            vals=re.findall(r'R\$\s*([\d.]+,\d{2})',t); dates=re.findall(r'\b\d{2}/\d{2}/\d{4}\b',t)
-            if not vals or len(set(vals))!=1: raise ValueError('Valor não identificado de forma única')
-            value=float(vals[0].replace('.','').replace(',','.')); due=max(dates,key=lambda d:datetime.datetime.strptime(d,'%d/%m/%Y')) if dates else ''
+            detected_u,comps,due,value=boleto_data(t,year)
+            if u!=detected_u: raise ValueError('Unidade da conversa diverge do PDF')
             if digest in seen: raise ValueError('PDF duplicado no lote')
             seen.add(digest); count+=1; total+=value
             if any((u,c) in coverage for c in comps): flags.append('Competência repetida no lote')

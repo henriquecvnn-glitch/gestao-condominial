@@ -1,5 +1,11 @@
 # Changelog
 
+## Organização do painel — pagamentos quitados
+
+- Pagamentos confirmados foram separados da listagem de pendências.
+- Nova seção **Pagamentos quitados** no painel.
+- Filtros continuam aplicados às duas listagens.
+
 ## Ajuste visual e contadores
 
 - Itens com alerta **Quitado** não entram mais nas contagens de alertas e revisão.

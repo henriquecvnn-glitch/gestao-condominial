@@ -29,7 +29,7 @@ def layout(content, message=""):
 <title>Gestão Condominial</title><style>
 :root{{--bg:#f4f7fb;--card:#fff;--ink:#172033;--muted:#6c7890;--primary:#17365d;--accent:#2f80ed;--line:#e3e9f2;--warn:#fff4d6;--ok:#e7f7ef}}
 *{{box-sizing:border-box}}body{{margin:0;background:var(--bg);color:var(--ink);font:14px Segoe UI,Arial,sans-serif}}header{{background:linear-gradient(120deg,#17365d,#245b8f);color:white;padding:24px 4vw;display:flex;justify-content:space-between;align-items:center}}h1{{margin:0;font-size:25px}}header span{{opacity:.8}}main{{width:92vw;max-width:1500px;margin:22px auto}}.card{{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 5px 18px #17365d0d;margin-bottom:18px}}.grid{{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}}.metric{{padding:16px;border-radius:10px;background:#f7f9fc;border:1px solid var(--line)}}.metric b{{display:block;font-size:24px;color:var(--primary)}}label{{display:block;font-weight:600;margin-bottom:5px;color:var(--muted)}}input,select{{width:100%;padding:10px;border:1px solid #ccd6e4;border-radius:8px;background:white}}button,.button{{border:0;border-radius:8px;padding:10px 14px;background:var(--primary);color:#fff;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}}button.secondary,.button.secondary{{background:#e9eff7;color:var(--primary)}}.actions{{display:flex;gap:9px;flex-wrap:wrap;align-items:end;margin-top:14px}}.message{{padding:12px;border-radius:8px;background:var(--ok);margin-bottom:14px}}.error{{background:#ffe8e8;color:#9b1c1c}}.table-wrap{{overflow:auto;border:1px solid var(--line);border-radius:10px}}table{{border-collapse:collapse;width:100%;min-width:1000px}}th,td{{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}}th{{background:var(--primary);color:white;position:sticky;top:0}}tr:hover td{{background:#f8fbff}}.tag{{display:inline-block;padding:4px 7px;border-radius:20px;background:#edf2f8;font-size:12px}}.alert{{background:var(--warn)}}.small{{color:var(--muted);font-size:12px}}@media(max-width:900px){{.grid{{grid-template-columns:repeat(2,1fr)}}}}@media(max-width:600px){{.grid{{grid-template-columns:1fr}}header{{display:block}}}}
-</style></head><body><header><div><h1>Gestão Condominial</h1><span>Livus Oriente · painel web local</span></div><span>v{VERSION}</span></header><main>{message}{content}</main></body></html>'''
+</style></head><body><header><div><h1>Gestão Condominial</h1><span>Livus Oriente · painel web local</span></div><div><a class="bell" href="#notificacoes" title="Ver notificações">🔔</a> <span>v{VERSION}</span></div></header><main>{message}{content}</main></body></html>'''
 
 
 def form_value(data, key, default=""):
@@ -62,7 +62,7 @@ def page(query=None, message=""):
     if out:
         alerts = notificacoes(out, 5)
         if alerts:
-            alerts_html = '<div class="card"><h3>Notificações recentes</h3>' + ''.join(f'<p><span class="tag">{esc(r[1])}</span> {esc(r[2])} <span class="small">{esc(r[3])}</span></p>' for r in alerts) + '</div>'
+            alerts_html = '<div class="card" id="notificacoes"><h3>🔔 Notificações recentes</h3>' + ''.join(f'<p><span class="tag">{esc(r[1])}</span> {esc(r[2])} <span class="small">{esc(r[3])}</span></p>' for r in alerts) + '</div>'
     table_rows = ''.join(
         f'<tr class="{"alert" if r[7] else ""}"><td><b>{esc(r[0])}</b></td><td>{esc(r[1])}</td>'
         f'<td>{"R$ %.2f" % r[2] if r[2] is not None else "—"}</td><td><span class="tag">{esc(r[3])}</span></td>'

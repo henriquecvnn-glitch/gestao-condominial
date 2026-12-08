@@ -39,3 +39,9 @@ Plano após aprovação do diagnóstico:
 5. Validar duplicidades, encerramento do Chromium e reinício do processo.
 6. Executar validação com cópia dos boletos reais de outubro/novembro de 2026.
 7. Somente depois atualizar a versão e publicar a release.
+
+### Diretriz revisada
+
+O WhatsApp deixa de ser o canal prioritário. A versão 3.5 deverá usar o Outlook Desktop local em modo somente leitura, preservando a integração WhatsApp como fallback até a validação do novo fluxo.
+
+Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil local, valida anexos pela assinatura `%PDF-`, evita duplicidades por SHA-256 e registra cada mensagem/anexo em `outlook_processados`.

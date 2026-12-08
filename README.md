@@ -23,10 +23,10 @@ O modo web pode ser iniciado por `IniciarWeb.bat` depois que o ambiente já esti
 ## Fluxo recomendado
 
 1. Faça backup da pasta de resultados e do banco histórico.
-2. Abra o WhatsApp Web pelo botão do aplicativo e confirme a conversa `CondoConta Atendimento`.
-3. Baixe os documentos de modo supervisionado; confirme no terminal as mensagens `Salvo / registrado`.
-4. Coloque PDFs manuais em `Recebidos/Manual` e arquivos antigos na raiz somente quando a origem estiver documentada.
-5. Importe e concilie usando uma cópia da planilha original.
+2. Mantenha o Outlook Desktop aberto e conectado ao perfil correto.
+3. No painel web, use **Ler Outlook e baixar PDFs**. A operação é somente leitura.
+4. Confirme os arquivos em `Recebidos/Outlook` e use **Importar e conciliar PDFs**.
+5. Coloque PDFs manuais em `Recebidos/Manual` quando necessário.
 6. Revise alertas, registre decisões com evidência e exporte os relatórios.
 
 ## Dados e segurança

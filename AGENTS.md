@@ -25,7 +25,7 @@ Aplicativo Windows para recebimento, identificação, organização e conciliaç
 
 ## Prioridade da versão 3.5
 
-Investigar e validar a captura de PDFs sem extensão ou com nomes aleatórios, usando eventos de download do Playwright, assinatura `%PDF-`, arquivos temporários do Chromium, persistência pós-download, associação mensagem-documento e prevenção de duplicidades. Não iniciar alterações estruturais antes de apresentar diagnóstico, plano e testes.
+Substituir o WhatsApp como canal prioritário pelo Outlook Desktop local, em modo somente leitura. Ler mensagens da Caixa de Entrada, localizar anexos PDF, validar assinatura `%PDF-`, persistir arquivos, associar mensagem-documento-unidade e prevenir duplicidades. Manter WhatsApp apenas como fallback até a validação do novo fluxo. Não enviar, excluir, mover ou marcar e-mails automaticamente.
 
 ## Validação obrigatória
 

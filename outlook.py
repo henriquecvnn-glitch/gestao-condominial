@@ -1,0 +1,74 @@
+"""Leitura somente leitura da Caixa de Entrada pelo Outlook Desktop."""
+import datetime
+import hashlib
+import re
+import sqlite3
+import tempfile
+from pathlib import Path
+
+
+def safe_name(name):
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', Path(str(name)).name).strip(' .')
+    return name or 'boleto.pdf'
+
+
+def is_pdf(path):
+    with Path(path).open('rb') as stream:
+        return stream.read(5) == b'%PDF-'
+
+
+def digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _db(out):
+    out = Path(out); out.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(out / 'Historico.sqlite')
+    c.execute('''CREATE TABLE IF NOT EXISTS outlook_processados(
+        id TEXT PRIMARY KEY, data TEXT, remetente TEXT, assunto TEXT,
+        anexo TEXT, arquivo TEXT, status TEXT)''')
+    return c
+
+
+def ler_caixa(folder, out, termo='CondoConta', limite=100):
+    """Baixa anexos PDF via perfil local do Outlook, sem alterar os e-mails."""
+    try:
+        import win32com.client
+    except ImportError as exc:
+        raise RuntimeError('Instale pywin32 para usar a integração com o Outlook.') from exc
+    folder = Path(folder) / 'Outlook'; folder.mkdir(parents=True, exist_ok=True)
+    c = _db(out); baixados = 0; ignorados = 0; erros = []
+    try:
+        outlook = win32com.client.Dispatch('Outlook.Application')
+        inbox = outlook.GetNamespace('MAPI').GetDefaultFolder(6)
+        items = inbox.Items; items.Sort('[ReceivedTime]', True)
+        for index in range(1, min(items.Count, limite) + 1):
+            try:
+                mail = items.Item(index)
+                if getattr(mail, 'Class', None) != 43: continue
+                sender = str(getattr(mail, 'SenderEmailAddress', '') or '')
+                subject = str(getattr(mail, 'Subject', '') or '')
+                if termo and termo.lower() not in f'{sender} {subject}'.lower(): continue
+                entry_id = str(getattr(mail, 'EntryID', '') or '')
+                for attachment_index in range(1, mail.Attachments.Count + 1):
+                    attachment = mail.Attachments.Item(attachment_index)
+                    original_name = safe_name(getattr(attachment, 'FileName', '') or 'boleto.pdf')
+                    key = f'{entry_id}:{attachment_index}:{original_name}'
+                    if c.execute('SELECT 1 FROM outlook_processados WHERE id=?', (key,)).fetchone(): ignorados += 1; continue
+                    with tempfile.TemporaryDirectory() as temporary:
+                        temporary_path = Path(temporary) / 'anexo'; attachment.SaveAsFile(str(temporary_path))
+                        if not is_pdf(temporary_path):
+                            status = 'Ignorado: não é PDF'; saved = ''; ignorados += 1
+                        else:
+                            file_digest = digest(temporary_path)
+                            duplicate = next((p for p in folder.glob('*.pdf') if digest(p) == file_digest), None)
+                            if duplicate: status = 'Duplicado por SHA-256'; saved = str(duplicate.resolve()); ignorados += 1
+                            else:
+                                name = original_name if original_name.lower().endswith('.pdf') else original_name + '.pdf'
+                                target = folder / name
+                                if target.exists(): target = target.with_name(f'{target.stem}_{file_digest[:12]}.pdf')
+                                target.write_bytes(temporary_path.read_bytes()); saved = str(target.resolve()); status = 'Baixado'; baixados += 1
+                        c.execute('INSERT OR IGNORE INTO outlook_processados VALUES(?,?,?,?,?,?,?)', (key, datetime.datetime.now().isoformat(timespec='seconds'), sender, subject, original_name, saved, status)); c.commit()
+            except Exception as exc: erros.append(f'Mensagem {index}: {exc}')
+    finally: c.close()
+    return {'baixados': baixados, 'ignorados': ignorados, 'erros': erros, 'pasta': str(folder)}

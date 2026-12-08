@@ -10,10 +10,11 @@ import threading
 import webbrowser
 
 from app import painel, importar, decidir, exportar, notificacoes
+from outlook import ler_caixa
 
 
 BASE = Path(__file__).resolve().parent
-VERSION = "3.3.0"
+VERSION = "3.5.0-beta.1"
 DEFAULT_RECEBIDOS = BASE / "Recebidos"
 DEFAULT_RESULTADOS = BASE / "Resultados"
 DEFAULT_RECEBIDOS.mkdir(exist_ok=True)
@@ -63,6 +64,7 @@ def page(query=None, message=""):
         alerts = notificacoes(out, 5)
         if alerts:
             alerts_html = '<div class="card" id="notificacoes"><h3>🔔 Notificações recentes</h3>' + ''.join(f'<p><span class="tag">{esc(r[1])}</span> {esc(r[2])} <span class="small">{esc(r[3])}</span></p>' for r in alerts) + '</div>'
+    outlook_form = f'''<div class="card"><form method="post" action="/outlook"><div class="grid"><div><label>Termo no remetente/assunto</label><input name="termo" value="CondoConta"></div><input type="hidden" name="folder" value="{esc(DEFAULT_RECEBIDOS)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="year" value="{esc(year)}"></div><div class="actions"><button>🔎 Ler Outlook e baixar PDFs</button><span class="small">Somente leitura; os anexos vão para Recebidos/Outlook.</span></div></form></div>'''
     table_rows = ''.join(
         f'<tr class="{"alert" if r[7] else ""}"><td><b>{esc(r[0])}</b></td><td>{esc(r[1])}</td>'
         f'<td>{"R$ %.2f" % r[2] if r[2] is not None else "—"}</td><td><span class="tag">{esc(r[3])}</span></td>'
@@ -73,7 +75,7 @@ def page(query=None, message=""):
 <div class="grid"><div class="metric"><span>Competências</span><b>{total}</b></div><div class="metric"><span>Pagamentos confirmados</span><b>{paid}</b></div><div class="metric"><span>Com alertas</span><b>{alerts}</b></div><div class="metric"><span>Sem boleto a verificar</span><b>{no_bill}</b></div></div>
 <div class="card"><form method="get"><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="out" value="{esc(out)}"><input type="hidden" name="year" value="{esc(year)}"><label>Filtrar unidade, competência, situação ou alerta</label><div class="actions"><input name="q" value="{esc(search)}" placeholder="Ex.: A12 ou 2026-01"><button>Filtrar</button></div></form></div>
 <div class="card"><div class="table-wrap"><table><thead><tr><th>Unidade</th><th>Competência</th><th>Valor controle</th><th>Situação</th><th>Acordos</th><th>Responsável</th><th>Pago origem</th><th>Alertas</th><th>Registrar decisão</th></tr></thead><tbody>{table_rows or '<tr><td colspan="9" class="small">Informe a planilha e clique em Atualizar painel.</td></tr>'}</tbody></table></div></div>'''
-    return layout(alerts_html + content, notice)
+    return layout(alerts_html + outlook_form + content, notice)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -97,6 +99,15 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
     def do_POST(self):
+        if self.path == "/outlook":
+            data = self.body()
+            try:
+                result = ler_caixa(form_value(data, "folder"), form_value(data, "out"), form_value(data, "termo", "CondoConta"))
+                msg = f'<div class="message">Outlook processado: <b>{result["baixados"]}</b> PDF(s) baixado(s), {result["ignorados"]} ignorado(s). Agora use Importar e conciliar PDFs.</div>'
+                if result['erros']: msg += f'<div class="message error">Erros: {esc("; ".join(result["erros"][:5]))}</div>'
+                self.send_html(page(data, msg))
+            except Exception as exc: self.send_html(page(data, f'<div class="message error">{esc(exc)}</div>'), 400)
+            return
         if self.path == "/importar":
             data = self.body()
             try:

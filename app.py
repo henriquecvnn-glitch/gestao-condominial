@@ -88,7 +88,8 @@ def painel(control,out,year):
         if not b and v is not None and (k < f'{datetime.date.today().year}-{datetime.date.today().month:02}'):
             flags.append('Competência sem boleto recebido')
         status=dec[0] if dec else ('Revisar' if flags else 'Boleto recebido' if b else 'A confirmar / sem boleto')
-        result.append((u,k,v,status,len(b),resp,pago,'; '.join(flags),dec[1] if dec else '',dec[2] if dec else ''))
+        alert_text='Quitado' if dec and dec[0]=='Pago confirmado' else '; '.join(flags)
+        result.append((u,k,v,status,len(b),resp,pago,alert_text,dec[1] if dec else '',dec[2] if dec else ''))
     return result,bills
 
 def decidir(out,u,k,status,nota):

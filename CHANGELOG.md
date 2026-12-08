@@ -1,5 +1,10 @@
 # Changelog
 
+## Regra — pagamento quitado
+
+- Ao registrar **Pago confirmado**, o alerta da competência passa a mostrar **Quitado**.
+- A competência deixa de ser contabilizada como pendência de revisão.
+
 ## Correção — registro de decisões
 
 - Botão de confirmação força envio `POST` para `/decidir`.

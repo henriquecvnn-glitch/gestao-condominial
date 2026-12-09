@@ -159,3 +159,8 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 - Ao selecionar uma empresa, o painel passa a carregar os caminhos fixos do perfil escolhido.
 - Caminhos antigos de outra empresa não são mais reaproveitados.
 - A Livus Barena exibe o modo de importação manual, enquanto a automação do Outlook da Livus Oriente permanece preservada.
+
+### Correção na consulta de boletos
+
+- Corrigida a verificação de vencimento para usar a data do boleto, e não o caminho do arquivo PDF.
+- Datas inválidas ou não reconhecidas deixam o item disponível para revisão sem derrubar o painel.

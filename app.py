@@ -96,6 +96,16 @@ def normalizar_responsabilidade(valor):
     texto=norm(valor).strip()
     return 'Construtora' if 'construtora' in texto or texto in ('spe','incorporadora') else 'Proprietário'
 
+def data_vencimento(valor):
+    """Converte datas dos boletos sem interromper o painel por um valor inválido."""
+    if isinstance(valor, datetime.datetime): return valor.date()
+    if isinstance(valor, datetime.date): return valor
+    texto=str(valor or '').strip()
+    for formato in ('%d/%m/%Y','%Y-%m-%d','%d-%m-%Y'):
+        try: return datetime.datetime.strptime(texto, formato).date()
+        except ValueError: pass
+    return None
+
 def importar_lote(folder,control,out,year):
     path,n,v=process(folder,control,out,year); w=openpyxl.load_workbook(path,data_only=True); c=db(out); added=0
     with c:
@@ -137,7 +147,7 @@ def painel(control,out,year,status_path=None):
         if norm(pago).strip()=='pago': flags.append('PAGO na origem: confirmar mês')
         if len(b)>1: flags.append('Acordos sobrepostos')
         if b and any('Diferença' in x[4] for x in b): flags.append('Diferença no acordo')
-        if b and any(x[3] and datetime.datetime.strptime(x[3], '%d/%m/%Y').date() < datetime.date.today() for x in b) and (not dec or dec[0] not in ('Pago confirmado', 'Não devido')):
+        if b and any((due := data_vencimento(x[1])) and due < datetime.date.today() for x in b) and (not dec or dec[0] not in ('Pago confirmado', 'Não devido')):
             flags.append('Boleto vencido')
         if not b and v is not None and (k < f'{datetime.date.today().year}-{datetime.date.today().month:02}'):
             flags.append('Competência sem boleto recebido')

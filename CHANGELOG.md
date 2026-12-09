@@ -131,3 +131,8 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 - A data da coluna `Dt. entr. Chave` passa a ser considerada na conciliação.
 - A responsabilidade do proprietário começa no mês seguinte à entrega das chaves.
 - O responsável calculado aparece no painel e nos relatórios, sem alterar a planilha original.
+
+### Data de entrega no painel
+
+- As listagens de pendências e pagamentos quitados agora exibem a data de entrega das chaves.
+- A mesma informação foi incluída nas abas de controle e pendências do relatório exportado.

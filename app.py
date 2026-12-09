@@ -106,7 +106,8 @@ def painel(control,out,year):
             flags.append('Competência sem boleto recebido')
         status=dec[0] if dec else ('Revisar' if flags else 'Boleto recebido' if b else 'A confirmar / sem boleto')
         alert_text='Quitado' if dec and dec[0]=='Pago confirmado' else '; '.join(flags)
-        result.append((u,k,v,status,len(b),resp,pago,alert_text,dec[1] if dec else '',dec[2] if dec else ''))
+        delivery_label = delivery.strftime('%d/%m/%Y') if isinstance(delivery, (datetime.datetime, datetime.date)) else '' if isinstance(delivery, datetime.time) else str(delivery or '')
+        result.append((u,k,v,status,len(b),resp,pago,alert_text,dec[1] if dec else '',dec[2] if dec else '',delivery_label))
     return result,bills
 
 def decidir(out,u,k,status,nota):
@@ -136,9 +137,9 @@ def exportar(control,out,year):
         item=monthly.setdefault(r[1],[0,0,0,0,0.0,0.0,0.0]); item[0]+=1; item[1]+=r[3]=='Pago confirmado'; item[2]+=r[3]=='Revisar' or (bool(r[7]) and r[7]!='Quitado'); item[3]+=r[4]==0 and r[3] not in ('Pago confirmado','Não devido'); item[4]+=r[2] or 0; item[5]+=r[2] or 0 if r[3]=='Pago confirmado' else 0; item[6]+=r[2] or 0 if r[3]=='Revisar' else 0
     for key in sorted(monthly): s.append([key,*monthly[key]])
 
-    s=w.create_sheet('Controle mensal'); s.append(['Unidade','Competência','Valor controle','Situação','Qtd acordos','Responsável','Pago na origem','Alertas','Justificativa','Data decisão'])
+    s=w.create_sheet('Controle mensal'); s.append(['Unidade','Competência','Valor controle','Situação','Qtd acordos','Responsável','Pago na origem','Alertas','Justificativa','Data decisão','Data entrega das chaves'])
     for r in rows:s.append(r)
-    s=w.create_sheet('Pendências'); s.append(['Unidade','Competência','Valor controle','Situação','Qtd acordos','Responsável','Pago na origem','Alertas','Justificativa','Data decisão'])
+    s=w.create_sheet('Pendências'); s.append(['Unidade','Competência','Valor controle','Situação','Qtd acordos','Responsável','Pago na origem','Alertas','Justificativa','Data decisão','Data entrega das chaves'])
     for r in rows:
         if r[3] not in ('Pago confirmado','Não devido') or (r[7] and r[7]!='Quitado'): s.append(r)
     s=w.create_sheet('Alertas'); s.append(['Unidade','Competência','Situação','Alertas','Valor controle','Qtd acordos','Arquivo(s) relacionado(s)'])
@@ -171,7 +172,7 @@ def gui():
         return vs[1].get(),vs[2].get(),int(year.get())
     def refresh():
         rows,bills=painel(*args());tree.delete(*tree.get_children());q=filt.get().lower();
-        for u,k,v,s,n,r,p,a,nota,d in rows:
+        for u,k,v,s,n,r,p,a,nota,d,_delivery in rows:
             if q in ' '.join(map(str,(u,k,s,r,a))).lower():tree.insert('', 'end',values=(u,k,f'{v:.2f}' if v is not None else '',s,n,r,a))
         info.set(f'{len(bills)} acordos históricos | {len(rows)} competências | {sum(r[3]=="Pago confirmado" for r in rows)} pagamentos confirmados | {sum(r[4]==0 and r[3] not in ("Pago confirmado","Não devido") for r in rows)} sem boleto a verificar')
     def safe(fn):

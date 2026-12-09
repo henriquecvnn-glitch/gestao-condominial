@@ -70,6 +70,11 @@ header span { color:#0b2233; }
 button,.button { color:#0b2233; }
 th { background:#c9a55a!important; color:#0b2233!important; }
 .tag { color:#0b2233; }
+.lower-panel thead tr { height:38px!important; }
+.lower-panel thead th { height:38px!important; max-height:38px!important; padding:4px 6px!important; line-height:1.1!important; vertical-align:middle!important; }
+.lower-panel th,.lower-panel td { padding:4px 5px!important; line-height:1.1!important; }
+.lower-panel td form { gap:2px!important; }
+.lower-panel td input,.lower-panel td select { padding:5px!important; }
 </style>'''
 
 def layout(content, message="", company_name="Livus Oriente"):

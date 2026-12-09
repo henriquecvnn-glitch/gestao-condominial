@@ -206,6 +206,7 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 - Incluído somatório dinâmico dos valores conforme os filtros aplicados.
 - O resumo separa Construtora, Proprietários, quitados, valores a pagar e exceções.
 - Incluído detalhamento mensal dos valores filtrados.
+- Reduzido o espaçamento e a altura do cabeçalho da tabela de pendências para facilitar a visualização.
 
 ### Interface
 

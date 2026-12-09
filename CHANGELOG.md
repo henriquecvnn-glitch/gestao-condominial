@@ -192,3 +192,9 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 - Competências anteriores à entrega ficam como responsabilidade da `Construtora`.
 - A partir do mês seguinte à entrega, a responsabilidade passa para o `Proprietário`.
 - Corrigida a leitura da coluna `Dt. entr. Chave` do Livus Oriente para voltar a exibir as datas na listagem.
+
+### Organização da tela principal
+
+- Empresa e ano permanecem visíveis para a operação diária.
+- Caminhos de planilhas, resultados, recebimento e configurações do Outlook foram movidos para seções avançadas recolhidas.
+- A Livus Barena continua exibindo apenas sua configuração de importação manual.

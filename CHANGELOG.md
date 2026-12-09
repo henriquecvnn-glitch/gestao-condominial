@@ -211,3 +211,4 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 
 - Removidos o ícone do sino e o painel de notificações da tela principal.
 - O histórico interno de decisões e importações foi preservado.
+- Invertida a identificação visual entre azul-marinho e dourado, com contraste ajustado para textos, botões e tabelas.

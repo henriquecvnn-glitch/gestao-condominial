@@ -164,3 +164,9 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 
 - Corrigida a verificação de vencimento para usar a data do boleto, e não o caminho do arquivo PDF.
 - Datas inválidas ou não reconhecidas deixam o item disponível para revisão sem derrubar o painel.
+
+### Isolamento entre empresas
+
+- Filtros, links e consultas mantêm explicitamente a empresa selecionada.
+- Os perfis salvos são recarregados antes de cada consulta, evitando que uma configuração antiga seja reutilizada.
+- Indicadores, notificações, decisões e históricos continuam vinculados à pasta de resultados de cada empresa.

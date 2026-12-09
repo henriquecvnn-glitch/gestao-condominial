@@ -188,8 +188,8 @@ def page(query=None, message=""):
     advanced_config = f'<details class="card advanced"><summary>Configurações avançadas</summary>{config_card}</details>'
     if perfil.get("outlook"):
         outlook_form = f'<details class="card advanced"><summary>Configurações do Outlook</summary>{outlook_form}</details>'
-    content = quick_config + advanced_config + '\n<div class="metrics">' + dashboard_content
-    return layout(alerts_html + outlook_form + content, notice, perfil["nome"])
+    content = quick_config + '\n<div class="metrics">' + dashboard_content
+    return layout(alerts_html + content + outlook_form + advanced_config, notice, perfil["nome"])
 
 
 class Handler(BaseHTTPRequestHandler):

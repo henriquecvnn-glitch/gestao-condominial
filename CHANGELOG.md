@@ -141,3 +141,9 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 
 - Incluído filtro com as opções `Construtora` e `Proprietário`.
 - Valores anteriores como `Cliente` são tratados como `Proprietário`, e `SPE` como `Construtora`.
+
+### Perfis de empresas
+
+- Incluído o perfil separado `Livus Barena` no painel.
+- A Livus Barena começa com importação manual de PDFs, sem configuração de e-mail.
+- Os caminhos, histórico e resultados de cada empresa ficam isolados; a Livus Oriente mantém sua automação do Outlook.

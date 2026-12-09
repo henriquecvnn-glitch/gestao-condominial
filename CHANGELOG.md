@@ -200,3 +200,9 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 - A Livus Barena continua exibindo apenas sua configuração de importação manual.
 - Os botões de atualização, salvamento, backup, central de recebimento e exportação ficam fora das configurações avançadas.
 - As seções de Outlook e configurações avançadas foram movidas para o final da página.
+
+### Resumo dos filtros
+
+- Incluído somatório dinâmico dos valores conforme os filtros aplicados.
+- O resumo separa Construtora, Proprietários, quitados, valores a pagar e exceções.
+- Incluído detalhamento mensal dos valores filtrados.

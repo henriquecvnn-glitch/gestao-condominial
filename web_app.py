@@ -26,7 +26,7 @@ CONFIG_PADRAO = {
 }
 EMPRESAS_PADRAO = {
     "livus-oriente": {"nome": "Livus Oriente", "outlook": True},
-    "livus-barena": {"nome": "Livus Barena", "outlook": False, "control": "", "recebidos": str(BASE / "Recebidos" / "Livus Barena"), "resultados": str(BASE / "Resultados" / "Livus Barena"), "ano": "2026"},
+    "livus-barena": {"nome": "Livus Barena", "outlook": False, "control": "", "status": "", "recebidos": str(BASE / "Recebidos" / "Livus Barena"), "resultados": str(BASE / "Resultados" / "Livus Barena"), "ano": "2026"},
 }
 
 def carregar_config():
@@ -100,7 +100,7 @@ def page(query=None, message=""):
         try:
             if not Path(control).is_file():
                 raise ValueError(f'Planilha não encontrada: {control}')
-            rows, bills = painel(control, out, int(year))
+            rows, bills = painel(control, out, int(year), perfil.get("status"))
         except Exception as exc:
             error = str(exc)
     units = sorted({r[0] for r in rows})
@@ -184,7 +184,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.path == "/exportar":
             try:
-                p = exportar(form_value(query, "control"), form_value(query, "out"), int(form_value(query, "year", "2026")))
+                empresa = form_value(query, "empresa") or "livus-oriente"
+                p = exportar(form_value(query, "control"), form_value(query, "out"), int(form_value(query, "year", "2026")), perfil_empresa(empresa).get("status"))
                 self.send_html(page(query, f'<div class="message">Arquivo exportado: <b>{esc(p)}</b></div>'))
             except Exception as exc: self.send_html(page(query, f'<div class="message error">{esc(exc)}</div>'), 400)
             return

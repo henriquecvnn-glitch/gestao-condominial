@@ -33,15 +33,47 @@ def criar_backup(out, folder=None):
     for old in backups[10:]: old.unlink(missing_ok=True)
     return path
 
-def controle(path,year):
-    w=openpyxl.load_workbook(path,data_only=True); rows=list(w['Taxa condominial'].values); w.close(); h=[norm(x).strip() for x in rows[3]]; result={}; counts=Counter()
-    for r in rows[4:]:
-        if str(r[1]).strip().upper() not in ('A','B') or not str(r[2]).isdigit(): continue
-        u=str(r[1]).strip().upper()+str(int(r[2])); counts[u]+=1
-        for m,name in enumerate(MONTHS,1):
-            if norm(name) not in h: continue
-            v=r[h.index(norm(name))]
-            if isinstance(v,(int,float)) and v>0: result[u,f'{year}-{m:02}']=(v,str(r[15] or ''),str(r[16] or ''),r[17] if len(r)>17 else None)
+def mapa_status_entrega(path):
+    if not path or not Path(path).is_file(): return {}
+    w=openpyxl.load_workbook(path,data_only=True,read_only=True)
+    sheet=next((s for s in w.worksheets if norm(s.title)=='planilha1'), w.worksheets[0]); rows=list(sheet.values); w.close()
+    header_index=next((i for i,row in enumerate(rows) if any('dt' in norm(x).strip() and 'chave' in norm(x).strip() for x in row)), None)
+    if header_index is None: return {}
+    h=[norm(x).strip() for x in rows[header_index]]
+    unit_idx=next((h.index(x) for x in ('unid.','unid','unidade','unidades') if x in h), None)
+    delivery_idx=next((h.index(x) for x in ('dt. entr. chave','dt entr. chave','dt entr chave','chaves') if x in h), None)
+    responsibility_idx=next((h.index(x) for x in ('responsável pagamento condominio','responsavel pagamento condominio') if x in h), None)
+    if unit_idx is None: return {}
+    result={}
+    for row in rows[header_index+1:]:
+        value=row[unit_idx] if unit_idx < len(row) else None
+        if value is None: continue
+        try: unit=str(int(value))
+        except (ValueError,TypeError): continue
+        result[unit]=(row[delivery_idx] if delivery_idx is not None and delivery_idx < len(row) else None, row[responsibility_idx] if responsibility_idx is not None and responsibility_idx < len(row) else '')
+    return result
+
+def controle(path,year,status_path=None):
+    w=openpyxl.load_workbook(path,data_only=True,read_only=True)
+    sheet=next((s for s in w.worksheets if norm(s.title)=='taxa condominial'), w.worksheets[0]); rows=list(sheet.values); w.close()
+    header_index=next(i for i,row in enumerate(rows) if 'unidades' in {norm(x).strip() for x in row})
+    h=[norm(x).strip() for x in rows[header_index]]; unit_idx=h.index('unidades'); tower_idx=h.index('torre') if 'torre' in h else None
+    resp_idx=next((h.index(x) for x in ('responsável pagamento condominio','responsavel pagamento condominio','resp.') if x in h), None)
+    paid_idx=next((h.index(x) for x in ('pago?','pago') if x in h), None)
+    delivery_idx=next((h.index(x) for x in ('dt entr. chave','dt entr chave') if x in h), None)
+    cols={m:h.index(norm(name)) for m,name in enumerate(MONTHS,1) if norm(name) in h}; status_map=mapa_status_entrega(status_path); result={}; counts=Counter()
+    for r in rows[header_index+1:]:
+        value=r[unit_idx] if unit_idx < len(r) else None
+        if value is None: continue
+        try: unit=str(int(value))
+        except (ValueError,TypeError): continue
+        u=f'{str(r[tower_idx]).strip().upper()}{unit}' if tower_idx is not None and str(r[tower_idx]).strip().upper() in ('A','B','J') else unit; counts[u]+=1
+        delivery=r[delivery_idx] if delivery_idx is not None and delivery_idx < len(r) and not isinstance(r[delivery_idx],str) else status_map.get(unit,(None,''))[0]
+        source_resp=r[resp_idx] if resp_idx is not None and resp_idx < len(r) else status_map.get(unit,(None,''))[1]
+        paid=r[paid_idx] if paid_idx is not None and paid_idx < len(r) else ''
+        for m,col in cols.items():
+            v=r[col] if col < len(r) else None
+            if isinstance(v,(int,float)) and v>0: result[u,f'{year}-{m:02}']=(v,str(paid or ''),str(source_resp or ''),delivery)
     return result,counts
 
 def mes_responsabilidade_proprietario(data_entrega):
@@ -91,8 +123,8 @@ def importar(folder,control,out,year):
     criar_backup(out, folder)
     return path,total
 
-def painel(control,out,year):
-    base,counts=controle(control,year); c=db(out); bills=c.execute('SELECT * FROM boletos ORDER BY unidade, vencimento').fetchall(); decisions={(u,k):(s,n,d) for u,k,s,n,d in c.execute('SELECT * FROM decisoes')}; c.close(); coverage={}
+def painel(control,out,year,status_path=None):
+    base,counts=controle(control,year,status_path); c=db(out); bills=c.execute('SELECT * FROM boletos ORDER BY unidade, vencimento').fetchall(); decisions={(u,k):(s,n,d) for u,k,s,n,d in c.execute('SELECT * FROM decisoes')}; c.close(); coverage={}
     for ident,u,comps,d,v,p,a in bills:
         for k in comps.split('_'): coverage.setdefault((u,k),[]).append((ident,d,v,p,a))
     result=[]
@@ -122,8 +154,8 @@ def decidir(out,u,k,status,nota):
         c.execute('INSERT OR REPLACE INTO decisoes VALUES(?,?,?,?,?)',(u,k,status,nota,d)); c.execute('INSERT INTO auditoria VALUES(?,?,?,?,?)',(u,k,status,nota,d)); c.execute('INSERT INTO notificacoes(tipo,mensagem,data) VALUES(?,?,?)',('decisao',f'Decisão registrada: {u} / {k} — {status}.',d))
     c.close(); criar_backup(out)
 
-def exportar(control,out,year):
-    rows,bills=painel(control,out,year); w=openpyxl.Workbook()
+def exportar(control,out,year,status_path=None):
+    rows,bills=painel(control,out,year,status_path); w=openpyxl.Workbook()
     s=w.active; s.title='Resumo executivo'
     s.append(['Relatório de gestão condominial','Valor'])
     s.append(['Gerado em',datetime.datetime.now().strftime('%d/%m/%Y %H:%M:%S')])

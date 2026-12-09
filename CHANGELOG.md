@@ -147,3 +147,9 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 - Incluído o perfil separado `Livus Barena` no painel.
 - A Livus Barena começa com importação manual de PDFs, sem configuração de e-mail.
 - Os caminhos, histórico e resultados de cada empresa ficam isolados; a Livus Oriente mantém sua automação do Outlook.
+
+### Conciliação Livus Barena
+
+- Configurada a planilha `Taxa Condominial - Livus Barena.xlsx` como controle.
+- Configurada a `Relação Devedores - Livus Barena - 08.12.2026.xlsx` como fonte de entrega das chaves.
+- O formato numérico das unidades do Barena é reconhecido e as responsabilidades são normalizadas para `Construtora` e `Proprietário`.

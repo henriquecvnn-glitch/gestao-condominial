@@ -136,3 +136,8 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 
 - As listagens de pendências e pagamentos quitados agora exibem a data de entrega das chaves.
 - A mesma informação foi incluída nas abas de controle e pendências do relatório exportado.
+
+### Filtro por responsável
+
+- Incluído filtro com as opções `Construtora` e `Proprietário`.
+- Valores anteriores como `Cliente` são tratados como `Proprietário`, e `SPE` como `Construtora`.

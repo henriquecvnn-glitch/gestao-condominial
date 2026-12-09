@@ -59,6 +59,11 @@ def mes_responsabilidade_proprietario(data_entrega):
     if month > 12: year,month=year+1,month-12
     return f'{year}-{month:02}'
 
+def normalizar_responsabilidade(valor):
+    """Mantém somente as categorias de responsabilidade usadas no painel."""
+    texto=norm(valor).strip()
+    return 'Construtora' if 'construtora' in texto or texto in ('spe','incorporadora') else 'Proprietário'
+
 def importar_lote(folder,control,out,year):
     path,n,v=process(folder,control,out,year); w=openpyxl.load_workbook(path,data_only=True); c=db(out); added=0
     with c:
@@ -94,7 +99,7 @@ def painel(control,out,year):
     for u,k in sorted(set(base)|set(coverage)|set(decisions)):
         v,pago,resp,delivery=base.get((u,k),(None,'','',None)); b=coverage.get((u,k),[]); dec=decisions.get((u,k)); flags=[]
         owner_from=mes_responsabilidade_proprietario(delivery)
-        if owner_from and k >= owner_from: resp='Proprietário'
+        resp='Proprietário' if owner_from and k >= owner_from else normalizar_responsabilidade(resp)
         if counts[u]!=1: flags.append('Unidade ausente/duplicada')
         if v is None: flags.append('Sem valor no controle')
         if norm(pago).strip()=='pago': flags.append('PAGO na origem: confirmar mês')

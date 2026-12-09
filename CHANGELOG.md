@@ -191,3 +191,4 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 - A data de entrega passa a prevalecer sobre o responsável informado na planilha.
 - Competências anteriores à entrega ficam como responsabilidade da `Construtora`.
 - A partir do mês seguinte à entrega, a responsabilidade passa para o `Proprietário`.
+- Corrigida a leitura da coluna `Dt. entr. Chave` do Livus Oriente para voltar a exibir as datas na listagem.

@@ -60,7 +60,7 @@ def controle(path,year,status_path=None):
     h=[norm(x).strip() for x in rows[header_index]]; unit_idx=h.index('unidades'); tower_idx=h.index('torre') if 'torre' in h else None
     resp_idx=next((h.index(x) for x in ('responsável pagamento condominio','responsavel pagamento condominio','resp.') if x in h), None)
     paid_idx=next((h.index(x) for x in ('pago?','pago') if x in h), None)
-    delivery_idx=next((h.index(x) for x in ('dt entr. chave','dt entr chave') if x in h), None)
+    delivery_idx=next((h.index(x) for x in ('dt. entr. chave','dt entr. chave','dt entr chave') if x in h), None)
     cols={m:h.index(norm(name)) for m,name in enumerate(MONTHS,1) if norm(name) in h}; status_map=mapa_status_entrega(status_path); result={}; counts=Counter()
     for r in rows[header_index+1:]:
         value=r[unit_idx] if unit_idx < len(r) else None

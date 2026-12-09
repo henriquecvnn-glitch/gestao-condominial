@@ -170,3 +170,10 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 - Filtros, links e consultas mantêm explicitamente a empresa selecionada.
 - Os perfis salvos são recarregados antes de cada consulta, evitando que uma configuração antiga seja reutilizada.
 - Indicadores, notificações, decisões e históricos continuam vinculados à pasta de resultados de cada empresa.
+
+### Exceções fora da planilha de controle
+
+- O indicador de revisão considera somente as competências existentes na planilha principal.
+- Boletos importados sem correspondência passaram a ter indicador e listagem próprios.
+- As exceções ficam disponíveis para conferência sem inflar o total de competências a pagar.
+- O relatório Excel também separa as exceções em uma aba própria e mantém os resumos baseados na planilha de controle.

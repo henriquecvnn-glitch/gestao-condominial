@@ -5,6 +5,7 @@ import html
 import json
 import mimetypes
 import os
+import re
 import socket
 import threading
 import webbrowser
@@ -182,7 +183,8 @@ def page(query=None, message=""):
 <div class="card"><h3>PAGAMENTOS QUITADOS</h3><div class="table-wrap"><table><thead><tr><th>Unidade</th><th>Competência</th><th>Valor controle</th><th>Situação</th><th>Acordos</th><th>Responsável</th><th>Pago origem</th><th>Alertas</th><th>Entrega das chaves</th><th>Registro</th></tr></thead><tbody>{paid_table_rows or '<tr><td colspan="10" class="small">Nenhum pagamento confirmado para os filtros selecionados.</td></tr>'}</tbody></table></div></div>{exceptions_html}</div>'''
     config_card, dashboard_content = content.split('\n<div class="metrics">', 1)
     company_options = ''.join(f'<option value="{esc(key)}" {"selected" if key == empresa else ""}>{esc(value["nome"])}</option>' for key, value in CONFIG["empresas"].items())
-    quick_config = f'''<div class="card quick-config"><form method="get"><div class="grid"><div><label>Empresa</label><select name="empresa" onchange="this.form.submit()">{company_options}</select></div><div><label>Ano</label><input name="year" type="number" value="{esc(year)}"></div></div><div class="actions"><button>Atualizar painel</button><span class="small">Os caminhos e integrações ficam salvos nas configurações avançadas.</span></div></form></div>'''
+    config_card = re.sub(r'<div class="actions"><button>Atualizar painel</button><button formaction="/configurar".*?</div>', '', config_card, count=1, flags=re.S)
+    quick_config = f'''<div class="card quick-config"><form method="get"><div class="grid"><div><label>Empresa</label><select name="empresa" onchange="this.form.submit()">{company_options}</select></div><div><label>Ano</label><input name="year" type="number" value="{esc(year)}"></div><input type="hidden" name="control" value="{esc(control)}"><input type="hidden" name="out" value="{esc(out)}"></div><div class="actions"><button>Atualizar painel</button><button formaction="/configurar" formmethod="post">Salvar caminhos fixos</button><a class="button secondary" href="/backup?empresa={esc(empresa)}&out={esc(out)}">Criar backup agora</a><a class="button secondary" href="/recebimentos?empresa={esc(empresa)}&out={esc(out)}">Central de recebimento</a><a class="button secondary" href="/exportar?empresa={esc(empresa)}&control={esc(control)}&out={esc(out)}&year={esc(year)}">Exportar relatório completo</a></div></form></div>'''
     advanced_config = f'<details class="card advanced"><summary>Configurações avançadas</summary>{config_card}</details>'
     if perfil.get("outlook"):
         outlook_form = f'<details class="card advanced"><summary>Configurações do Outlook</summary>{outlook_form}</details>'

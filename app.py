@@ -141,7 +141,10 @@ def painel(control,out,year,status_path=None):
     for u,k in sorted(set(base)|set(coverage)|set(decisions)):
         v,pago,resp,delivery=base.get((u,k),(None,'','',None)); b=coverage.get((u,k),[]); dec=decisions.get((u,k)); flags=[]
         owner_from=mes_responsabilidade_proprietario(delivery)
-        resp='Proprietário' if owner_from and k >= owner_from else normalizar_responsabilidade(resp)
+        if owner_from:
+            resp='Proprietário' if k >= owner_from else 'Construtora'
+        else:
+            resp=normalizar_responsabilidade(resp)
         if counts[u]!=1: flags.append('Unidade ausente/duplicada')
         if v is None: flags.append('Sem valor no controle')
         if v is None and b:

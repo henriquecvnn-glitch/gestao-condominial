@@ -185,3 +185,9 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 - Removido `Pago confirmado` do filtro, pois a situação exibida ao usuário é `Quitado`.
 - Renomeado `Revisar` para `Revisar/A pagar`.
 - Incluído o filtro `Boletos fora do controle` para localizar as exceções importadas.
+
+### Regra de responsabilidade por entrega das chaves
+
+- A data de entrega passa a prevalecer sobre o responsável informado na planilha.
+- Competências anteriores à entrega ficam como responsabilidade da `Construtora`.
+- A partir do mês seguinte à entrega, a responsabilidade passa para o `Proprietário`.

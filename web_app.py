@@ -113,13 +113,27 @@ def page(query=None, message=""):
             error = str(exc)
     units = sorted({r[0] for r in rows})
     competencies = sorted({r[1] for r in rows})
-    statuses = sorted({r[3] for r in rows} | {"Quitado"})
+    raw_statuses = {r[3] for r in rows} | {"Quitado"}
+    statuses = []
+    for status in sorted(raw_statuses):
+        if status == "Pago confirmado":
+            continue
+        statuses.append("Revisar/A pagar" if status == "Revisar" else status)
+    if any('Competência fora da planilha de controle' in r[7] for r in rows):
+        statuses.append("Boletos fora do controle")
     if unit_filter:
         rows = [r for r in rows if r[0] == unit_filter]
     if month_filter:
         rows = [r for r in rows if r[1] == month_filter]
     if status_filter:
-        rows = [r for r in rows if (r[7] == "Quitado" if status_filter == "Quitado" else r[3] == status_filter)]
+        if status_filter == "Quitado":
+            rows = [r for r in rows if r[7] == "Quitado"]
+        elif status_filter == "Revisar/A pagar":
+            rows = [r for r in rows if r[3] == "Revisar" and 'Competência fora da planilha de controle' not in r[7]]
+        elif status_filter == "Boletos fora do controle":
+            rows = [r for r in rows if 'Competência fora da planilha de controle' in r[7]]
+        else:
+            rows = [r for r in rows if r[3] == status_filter]
     if responsibility_filter:
         rows = [r for r in rows if r[5] == responsibility_filter]
     if search:

@@ -153,3 +153,9 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 - Configurada a planilha `Taxa Condominial - Livus Barena.xlsx` como controle.
 - Configurada a `Relação Devedores - Livus Barena - 08.12.2026.xlsx` como fonte de entrega das chaves.
 - O formato numérico das unidades do Barena é reconhecido e as responsabilidades são normalizadas para `Construtora` e `Proprietário`.
+
+### Correção na troca de empresa
+
+- Ao selecionar uma empresa, o painel passa a carregar os caminhos fixos do perfil escolhido.
+- Caminhos antigos de outra empresa não são mais reaproveitados.
+- A Livus Barena exibe o modo de importação manual, enquanto a automação do Outlook da Livus Oriente permanece preservada.

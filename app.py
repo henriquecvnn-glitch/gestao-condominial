@@ -144,6 +144,10 @@ def painel(control,out,year,status_path=None):
         resp='Proprietário' if owner_from and k >= owner_from else normalizar_responsabilidade(resp)
         if counts[u]!=1: flags.append('Unidade ausente/duplicada')
         if v is None: flags.append('Sem valor no controle')
+        if v is None and b:
+            v=round(sum(item[2] or 0 for item in b),2)
+            flags=[flag for flag in flags if flag!='Sem valor no controle']
+            flags.append('Competência fora da planilha de controle')
         if norm(pago).strip()=='pago': flags.append('PAGO na origem: confirmar mês')
         if len(b)>1: flags.append('Acordos sobrepostos')
         if b and any('Diferença' in x[4] for x in b): flags.append('Diferença no acordo')
@@ -166,8 +170,8 @@ def decidir(out,u,k,status,nota):
 
 def exportar(control,out,year,status_path=None):
     rows,bills=painel(control,out,year,status_path); w=openpyxl.Workbook()
-    base_rows=[r for r in rows if r[2] is not None]
-    exceptions=[r for r in rows if r[2] is None and r[4]>0]
+    exceptions=[r for r in rows if 'Competência fora da planilha de controle' in r[7]]
+    base_rows=[r for r in rows if r not in exceptions]
     s=w.active; s.title='Resumo executivo'
     s.append(['Relatório de gestão condominial','Valor'])
     s.append(['Gerado em',datetime.datetime.now().strftime('%d/%m/%Y %H:%M:%S')])
@@ -181,14 +185,16 @@ def exportar(control,out,year,status_path=None):
     s.append(['Boletos importados fora do controle',len(exceptions)])
     s.append(['Total de acordos importados',len(bills)])
 
-    s=w.create_sheet('Resumo mensal'); s.append(['Competência','Competências','Pagamentos confirmados','Itens para revisão','Sem boleto','Valor controle','Valor quitado','Valor a pagar'])
+    s=w.create_sheet('Resumo mensal'); s.append(['Competência','Competências','Pagamentos confirmados','Itens para revisão','Sem boleto','Valor controle','Valor quitado','Valor a pagar','Boletos fora do controle','Valor fora do controle'])
     monthly={}
     for r in base_rows:
-        item=monthly.setdefault(r[1],[0,0,0,0,0.0,0.0,0.0]); item[0]+=1; item[1]+=r[3]=='Pago confirmado'; item[2]+=r[3]=='Revisar' or (bool(r[7]) and r[7]!='Quitado'); item[3]+=r[4]==0 and r[3] not in ('Pago confirmado','Não devido'); item[4]+=r[2] or 0; item[5]+=r[2] or 0 if r[3]=='Pago confirmado' else 0; item[6]+=r[2] or 0 if r[3]=='Revisar' else 0
+        item=monthly.setdefault(r[1],[0,0,0,0,0.0,0.0,0.0,0,0.0]); item[0]+=1; item[1]+=r[3]=='Pago confirmado'; item[2]+=r[3]=='Revisar' or (bool(r[7]) and r[7]!='Quitado'); item[3]+=r[4]==0 and r[3] not in ('Pago confirmado','Não devido'); item[4]+=r[2] or 0; item[5]+=r[2] or 0 if r[3]=='Pago confirmado' else 0; item[6]+=r[2] or 0 if r[3]=='Revisar' else 0
+    for r in exceptions:
+        item=monthly.setdefault(r[1],[0,0,0,0,0.0,0.0,0.0,0,0.0]); item[7]+=1; item[8]+=r[2] or 0
     for key in sorted(monthly): s.append([key,*monthly[key]])
 
     s=w.create_sheet('Controle mensal'); s.append(['Unidade','Competência','Valor controle','Situação','Qtd acordos','Responsável','Pago na origem','Alertas','Justificativa','Data decisão','Data entrega das chaves'])
-    for r in base_rows:s.append(r)
+    for r in base_rows + exceptions:s.append(r)
     s=w.create_sheet('Pendências'); s.append(['Unidade','Competência','Valor controle','Situação','Qtd acordos','Responsável','Pago na origem','Alertas','Justificativa','Data decisão','Data entrega das chaves'])
     for r in base_rows:
         if r[3] not in ('Pago confirmado','Não devido') or (r[7] and r[7]!='Quitado'): s.append(r)
@@ -197,8 +203,8 @@ def exportar(control,out,year,status_path=None):
     for _,u,_,_,_,arquivo,_ in bills: bill_files.setdefault(u,[]).append(Path(arquivo).name)
     for r in base_rows:
         if r[7] and r[7]!='Quitado': s.append([r[0],r[1],r[3],r[7],r[2],r[4],'; '.join(bill_files.get(r[0],[]))])
-    s=w.create_sheet('Exceções fora do controle'); s.append(['Unidade','Competência','Qtd acordos','Alertas','Data entrega das chaves'])
-    for r in exceptions: s.append([r[0],r[1],r[4],r[7],r[10]])
+    s=w.create_sheet('Exceções fora do controle'); s.append(['Unidade','Competência','Valor do débito','Qtd acordos','Alertas','Data entrega das chaves'])
+    for r in exceptions: s.append([r[0],r[1],r[2],r[4],r[7],r[10]])
     s=w.create_sheet('Histórico boletos');s.append(['ID','Unidade','Competências','Vencimento','Valor total acordo','Arquivo','Alertas']);
     for r in bills:s.append(r)
     s=w.create_sheet('Auditoria');s.append(['Unidade','Competência','Situação','Justificativa','Data']);c=db(out)

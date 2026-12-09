@@ -177,3 +177,5 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 - Boletos importados sem correspondência passaram a ter indicador e listagem próprios.
 - As exceções ficam disponíveis para conferência sem inflar o total de competências a pagar.
 - O relatório Excel também separa as exceções em uma aba própria e mantém os resumos baseados na planilha de controle.
+- Boletos fora do controle agora preservam o valor do débito vinculado à unidade e à competência.
+- Os valores das exceções aparecem na gestão, na aba própria e no resumo mensal dos relatórios.

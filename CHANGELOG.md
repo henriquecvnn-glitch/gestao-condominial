@@ -129,5 +129,5 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 ### Regra de responsabilidade após entrega das chaves
 
 - A data da coluna `Dt. entr. Chave` passa a ser considerada na conciliação.
-- A responsabilidade do proprietário começa no segundo mês após a entrega, ou seja, depois do mês subsequente à entrega das chaves.
+- A responsabilidade do proprietário começa no mês seguinte à entrega das chaves.
 - O responsável calculado aparece no painel e nos relatórios, sem alterar a planilha original.

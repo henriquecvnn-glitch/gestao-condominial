@@ -45,7 +45,7 @@ def controle(path,year):
     return result,counts
 
 def mes_responsabilidade_proprietario(data_entrega):
-    """Retorna o primeiro mês do proprietário: após o mês subsequente à entrega."""
+    """Retorna o primeiro mês do proprietário: o mês seguinte à entrega."""
     if not data_entrega: return None
     if isinstance(data_entrega, datetime.datetime): data_entrega=data_entrega.date()
     if isinstance(data_entrega, datetime.date):
@@ -55,7 +55,7 @@ def mes_responsabilidade_proprietario(data_entrega):
         except (ValueError,TypeError):
             try: month,day,year=map(int,str(data_entrega).split('/')[:3])
             except (ValueError,TypeError): return None
-    month += 2
+    month += 1
     if month > 12: year,month=year+1,month-12
     return f'{year}-{month:02}'
 

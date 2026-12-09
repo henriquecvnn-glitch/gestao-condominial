@@ -41,8 +41,23 @@ def controle(path,year):
         for m,name in enumerate(MONTHS,1):
             if norm(name) not in h: continue
             v=r[h.index(norm(name))]
-            if isinstance(v,(int,float)) and v>0: result[u,f'{year}-{m:02}']=(v,str(r[15] or ''),str(r[16] or ''))
+            if isinstance(v,(int,float)) and v>0: result[u,f'{year}-{m:02}']=(v,str(r[15] or ''),str(r[16] or ''),r[17] if len(r)>17 else None)
     return result,counts
+
+def mes_responsabilidade_proprietario(data_entrega):
+    """Retorna o primeiro mês do proprietário: após o mês subsequente à entrega."""
+    if not data_entrega: return None
+    if isinstance(data_entrega, datetime.datetime): data_entrega=data_entrega.date()
+    if isinstance(data_entrega, datetime.date):
+        year,month=data_entrega.year,data_entrega.month
+    else:
+        try: year,month=map(int,str(data_entrega)[:10].split('-')[:2])
+        except (ValueError,TypeError):
+            try: month,day,year=map(int,str(data_entrega).split('/')[:3])
+            except (ValueError,TypeError): return None
+    month += 2
+    if month > 12: year,month=year+1,month-12
+    return f'{year}-{month:02}'
 
 def importar_lote(folder,control,out,year):
     path,n,v=process(folder,control,out,year); w=openpyxl.load_workbook(path,data_only=True); c=db(out); added=0
@@ -77,7 +92,9 @@ def painel(control,out,year):
         for k in comps.split('_'): coverage.setdefault((u,k),[]).append((ident,d,v,p,a))
     result=[]
     for u,k in sorted(set(base)|set(coverage)|set(decisions)):
-        v,pago,resp=base.get((u,k),(None,'','')); b=coverage.get((u,k),[]); dec=decisions.get((u,k)); flags=[]
+        v,pago,resp,delivery=base.get((u,k),(None,'','',None)); b=coverage.get((u,k),[]); dec=decisions.get((u,k)); flags=[]
+        owner_from=mes_responsabilidade_proprietario(delivery)
+        if owner_from and k >= owner_from: resp='Proprietário'
         if counts[u]!=1: flags.append('Unidade ausente/duplicada')
         if v is None: flags.append('Sem valor no controle')
         if norm(pago).strip()=='pago': flags.append('PAGO na origem: confirmar mês')

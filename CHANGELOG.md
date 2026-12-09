@@ -206,3 +206,8 @@ Implementação inicial: `outlook.py` consulta a Caixa de Entrada pelo perfil lo
 - Incluído somatório dinâmico dos valores conforme os filtros aplicados.
 - O resumo separa Construtora, Proprietários, quitados, valores a pagar e exceções.
 - Incluído detalhamento mensal dos valores filtrados.
+
+### Interface
+
+- Removidos o ícone do sino e o painel de notificações da tela principal.
+- O histórico interno de decisões e importações foi preservado.
